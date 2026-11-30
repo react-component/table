@@ -369,9 +369,9 @@ const Table = <RecordType extends DefaultRecordType>(
             scrollBodyRef.current?.scrollTo({ top });
           } else {
             const mergedKey = key ?? getRowKey(mergedData[index]);
-            const targetElement = scrollBodyRef.current.querySelector(
-              `[data-row-key="${mergedKey}"]`,
-            );
+            const targetElement = Array.from(
+              scrollBodyRef.current.querySelectorAll<HTMLElement>('[data-row-key]'),
+            ).find(element => element.getAttribute('data-row-key') === String(mergedKey));
             if (targetElement) {
               targetElement.scrollIntoView({ block: align });
               if (offset) {
