@@ -207,4 +207,28 @@ describe('Table.Ref', () => {
     ref.current.scrollTo({ index: 0, align: 'nearest', offset: -10 });
     expect(scrollParam.top).toEqual(-10);
   });
+
+  it('support scrollTo key with special characters', () => {
+    const ref = React.createRef<Reference>();
+    const keys = ['say "hi"', 'C:\\Users', 'line1\nline2', 'a\\b'];
+
+    render(
+      <Table
+        data={[{ key: 'light' }, ...keys.map(key => ({ key }))]}
+        columns={[{ dataIndex: 'key' }]}
+        ref={ref}
+        scroll={{ y: 10 }}
+      />,
+    );
+
+    keys.forEach(key => {
+      scrollIntoViewElement = null;
+      ref.current.scrollTo({ key });
+      expect(scrollIntoViewElement.getAttribute('data-row-key')).toEqual(key);
+
+      scrollIntoViewElement = null;
+      ref.current.scrollTo({ index: keys.indexOf(key) + 1 });
+      expect(scrollIntoViewElement.getAttribute('data-row-key')).toEqual(key);
+    });
+  });
 });
