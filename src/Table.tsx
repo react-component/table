@@ -361,27 +361,29 @@ const Table = <RecordType extends DefaultRecordType>(
       nativeElement: fullTableRef.current,
       scrollTo: config => {
         if (scrollBodyRef.current instanceof HTMLElement) {
-          // Native scroll
-          const { index, top, key, offset, align = 'nearest' } = config;
+          // Native scroll (including non-virtual body)
+          const { index, top, left, key, offset, align = 'nearest' } = config;
+          const body = scrollBodyRef.current;
+          const hasTop = validNumberValue(top);
+          const hasLeft = validNumberValue(left);
 
-          if (validNumberValue(top)) {
-            // In top mode, offset is ignored
-            scrollBodyRef.current?.scrollTo({ top });
+          if (hasTop || hasLeft) {
+            body.scrollTo({
+              top: hasTop ? top : body.scrollTop,
+              left: hasLeft ? left : body.scrollLeft,
+            });
           } else {
             const mergedKey = key ?? getRowKey(mergedData[index]);
-            const targetElement = scrollBodyRef.current.querySelector(
-              `[data-row-key="${mergedKey}"]`,
-            );
+            const targetElement = body.querySelector(`[data-row-key="${mergedKey}"]`);
             if (targetElement) {
               targetElement.scrollIntoView({ block: align });
               if (offset) {
-                const container = scrollBodyRef.current;
-                container.scrollTo({ top: container.scrollTop + offset });
+                body.scrollTo({ top: body.scrollTop + offset });
               }
             }
           }
         } else if ((scrollBodyRef.current as any)?.scrollTo) {
-          // Pass to proxy
+          // Pass to proxy (virtual table -> virtual-list)
           (scrollBodyRef.current as any).scrollTo(config);
         }
       },
@@ -588,15 +590,39 @@ const Table = <RecordType extends DefaultRecordType>(
   // ===================== Effects ======================
   const [scrollbarSize, setScrollbarSize] = React.useState(0);
 
-  useLayoutEffect(() => {
-    if (!tailor || !useInternalHooks) {
-      if (scrollBodyRef.current instanceof Element) {
-        setScrollbarSize(getTargetScrollBarSize(scrollBodyRef.current).width);
-      } else {
-        setScrollbarSize(getTargetScrollBarSize(scrollBodyContainerRef.current).width);
-      }
+  /** Measure vertical scrollbar gutter; virtual tables use the holder (native overflow:auto) so header/body maxScrollLeft stay aligned. */
+  const measureScrollbarSize = React.useCallback(() => {
+    const body = scrollBodyRef.current as unknown as
+      HTMLElement | { nativeElement?: HTMLElement } | null;
+
+    let target: HTMLElement | null = null;
+
+    if (body instanceof HTMLElement) {
+      target = body;
+    } else if (body?.nativeElement instanceof HTMLElement) {
+      target =
+        (body.nativeElement.querySelector(`.${prefixCls}-tbody-virtual-holder`) as HTMLElement) ||
+        body.nativeElement;
+    } else if (scrollBodyContainerRef.current instanceof HTMLElement) {
+      target = scrollBodyContainerRef.current;
     }
-  }, []);
+
+    if (!target) {
+      return;
+    }
+
+    // Prefer measured gutter (Chrome thin bars are often 6-15px); fall back to util system width.
+    const gap = Math.max(0, target.offsetWidth - target.clientWidth);
+    const next = gap > 0 ? gap : getTargetScrollBarSize(target).width;
+
+    setScrollbarSize(prev => (prev === next ? prev : next));
+  }, [prefixCls]);
+
+  useLayoutEffect(() => {
+    measureScrollbarSize();
+    const rafId = window.requestAnimationFrame(() => measureScrollbarSize());
+    return () => window.cancelAnimationFrame(rafId);
+  }, [measureScrollbarSize, hasData, flattenColumns.length]);
 
   // ================== INTERNAL HOOKS ==================
   React.useEffect(() => {
@@ -695,11 +721,12 @@ const Table = <RecordType extends DefaultRecordType>(
         onScroll: onInternalScroll,
       });
 
-      headerProps.colWidths = flattenColumns.map(({ width }, index) => {
-        const colWidth =
-          index === flattenColumns.length - 1 ? (width as number) - scrollbarSize : width;
-        if (typeof colWidth === 'number' && !Number.isNaN(colWidth)) {
-          return colWidth;
+      // With native vertical scroll the bar sits outside the content box. Keep column widths and
+      // append a scrollbar placeholder column so header maxScrollLeft matches the body; do not
+      // subtract scrollbarSize from the last column.
+      headerProps.colWidths = flattenColumns.map(({ width }) => {
+        if (typeof width === 'number' && !Number.isNaN(width)) {
+          return width;
         }
 
         if (process.env.NODE_ENV !== 'production') {

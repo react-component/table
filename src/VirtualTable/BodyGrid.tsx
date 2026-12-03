@@ -10,6 +10,7 @@ import type {
   VirtualScrollConfig,
 } from '../interface';
 import BodyLine from './BodyLine';
+import { getVisibleColumnRange } from './colVirtual';
 import { GridContext, StaticContext } from './context';
 
 const ALIGN_MAP: Record<string, 'top' | 'bottom' | 'auto'> = {
@@ -41,6 +42,7 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
     childrenColumnName,
     scrollX,
     direction,
+    componentWidth,
   } = useContext(TableContext, [
     'flattenColumns',
     'onColumnResize',
@@ -50,6 +52,7 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
     'childrenColumnName',
     'scrollX',
     'direction',
+    'componentWidth',
   ]);
 
   const {
@@ -79,6 +82,13 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
   const columnsOffset = React.useMemo<number[]>(
     () => columnsWidth.map(colWidth => colWidth[2]),
     [columnsWidth],
+  );
+
+  const [offsetX, setOffsetX] = React.useState(0);
+
+  const { startCol: colStart, endCol: colEnd } = React.useMemo(
+    () => getVisibleColumnRange(columnsOffset, offsetX, componentWidth || 0),
+    [columnsOffset, offsetX, componentWidth],
   );
 
   React.useEffect(() => {
@@ -243,7 +253,10 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
   };
 
   // ========================= Context ==========================
-  const gridContext = React.useMemo(() => ({ columnsOffset }), [columnsOffset]);
+  const gridContext = React.useMemo(
+    () => ({ columnsOffset, colStart, colEnd }),
+    [columnsOffset, colStart, colEnd],
+  );
 
   // ========================== Render ==========================
   const tblPrefixCls = `${prefixCls}-tbody`;
@@ -277,12 +290,17 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
         scrollWidth={scrollX as number}
         direction={direction}
         onVirtualScroll={({ x }) => {
+          // Column virtualization uses LTR offset math; list may report negative x in RTL.
+          setOffsetX(Math.abs(x));
           onScroll({
             currentTarget: listRef.current?.nativeElement,
             scrollLeft: x,
           });
         }}
-        onScroll={onTablePropScroll}
+        onScroll={e => {
+          setOffsetX(Math.abs(e.currentTarget.scrollLeft));
+          onTablePropScroll?.(e as React.UIEvent<HTMLDivElement>);
+        }}
         extraRender={extraRender}
       >
         {(item, index, itemProps) => {

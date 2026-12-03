@@ -5,9 +5,36 @@ import Cell from '../Cell';
 import TableContext, { responseImmutable } from '../context/TableContext';
 import type { FlattenData } from '../hooks/useFlattenRecords';
 import useRowInfo from '../hooks/useRowInfo';
+import { getColumnWidthByIndex, isFixedColumn } from './colVirtual';
 import VirtualCell from './VirtualCell';
-import { StaticContext } from './context';
+import { GridContext, StaticContext } from './context';
 import { computedExpandedClassName } from '../utils/expandUtil';
+
+/** Merged placeholder for horizontally culled columns */
+const HorzSpacerCell = React.memo(
+  ({
+    width,
+    prefixCls,
+    component: Component = 'div',
+  }: {
+    width: number;
+    prefixCls: string;
+    component?: React.ElementType;
+  }) => (
+    <Component
+      aria-hidden
+      className={`${prefixCls}-cell`}
+      style={{
+        flex: `0 0 ${width}px`,
+        width,
+        marginRight: 0,
+        pointerEvents: 'none',
+      }}
+    />
+  ),
+);
+
+HorzSpacerCell.displayName = 'HorzSpacerCell';
 
 export interface BodyLineProps<RecordType = any> {
   data: FlattenData<RecordType>;
@@ -36,6 +63,11 @@ const BodyLine = React.forwardRef<HTMLDivElement, BodyLineProps>((props, ref) =>
       'styles',
     ]);
   const { getComponent } = useContext(StaticContext, ['getComponent']);
+  const {
+    columnsOffset = [],
+    colStart = 0,
+    colEnd = Number.MAX_SAFE_INTEGER,
+  } = useContext(GridContext, ['columnsOffset', 'colStart', 'colEnd']) || {};
 
   const rowInfo = useRowInfo(record, rowKey, index, indent);
 
@@ -101,6 +133,99 @@ const BodyLine = React.forwardRef<HTMLDivElement, BodyLineProps>((props, ref) =>
     rowStyle.pointerEvents = 'none';
   }
 
+  const cells: React.ReactNode[] = [];
+  let leftSpacerWidth = 0;
+  let rightSpacerWidth = 0;
+
+  const flushLeftSpacer = () => {
+    if (leftSpacerWidth <= 0) {
+      return;
+    }
+    cells.push(
+      <HorzSpacerCell
+        key="horizontal-left-spacer"
+        width={leftSpacerWidth}
+        prefixCls={prefixCls}
+        component={cellComponent}
+      />,
+    );
+    leftSpacerWidth = 0;
+  };
+
+  const flushRightSpacer = () => {
+    if (rightSpacerWidth <= 0) {
+      return;
+    }
+    cells.push(
+      <HorzSpacerCell
+        key="horizontal-right-spacer"
+        width={rightSpacerWidth}
+        prefixCls={prefixCls}
+        component={cellComponent}
+      />,
+    );
+    rightSpacerWidth = 0;
+  };
+
+  flattenColumns.forEach((column, colIndex) => {
+    const width = getColumnWidthByIndex(columnsOffset, colIndex);
+
+    if (isFixedColumn(column)) {
+      flushLeftSpacer();
+      flushRightSpacer();
+      cells.push(
+        <VirtualCell
+          key={colIndex}
+          className={classNames?.body?.cell}
+          style={styles?.body?.cell}
+          component={cellComponent}
+          rowInfo={rowInfo}
+          column={column}
+          colIndex={colIndex}
+          indent={indent}
+          index={index}
+          renderIndex={renderIndex}
+          record={record}
+          inverse={extra}
+          getHeight={getHeight}
+        />,
+      );
+      return;
+    }
+
+    if (colIndex < colStart) {
+      leftSpacerWidth += width;
+      return;
+    }
+
+    if (colIndex <= colEnd) {
+      flushLeftSpacer();
+      cells.push(
+        <VirtualCell
+          key={colIndex}
+          className={classNames?.body?.cell}
+          style={styles?.body?.cell}
+          component={cellComponent}
+          rowInfo={rowInfo}
+          column={column}
+          colIndex={colIndex}
+          indent={indent}
+          index={index}
+          renderIndex={renderIndex}
+          record={record}
+          inverse={extra}
+          getHeight={getHeight}
+        />,
+      );
+      return;
+    }
+
+    rightSpacerWidth += width;
+  });
+
+  flushLeftSpacer();
+  flushRightSpacer();
+
   const rowNode = (
     <RowComponent
       {...rowProps}
@@ -113,25 +238,7 @@ const BodyLine = React.forwardRef<HTMLDivElement, BodyLineProps>((props, ref) =>
       })}
       style={{ ...rowStyle, ...rowProps?.style, ...styles?.body?.row }}
     >
-      {flattenColumns.map((column, colIndex) => {
-        return (
-          <VirtualCell
-            key={colIndex}
-            className={classNames?.body?.cell}
-            style={styles?.body?.cell}
-            component={cellComponent}
-            rowInfo={rowInfo}
-            column={column}
-            colIndex={colIndex}
-            indent={indent}
-            index={index}
-            renderIndex={renderIndex}
-            record={record}
-            inverse={extra}
-            getHeight={getHeight}
-          />
-        );
-      })}
+      {cells}
     </RowComponent>
   );
 
