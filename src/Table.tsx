@@ -621,7 +621,7 @@ const Table = <RecordType extends DefaultRecordType>(
     measureScrollbarSize();
     const rafId = window.requestAnimationFrame(() => measureScrollbarSize());
     return () => window.cancelAnimationFrame(rafId);
-  }, [measureScrollbarSize, hasData, flattenColumns.length]);
+  }, [measureScrollbarSize, hasData, flattenColumns.length, fixHeader, isSticky]);
 
   // ================== INTERNAL HOOKS ==================
   React.useEffect(() => {

@@ -203,8 +203,22 @@ const BodyLine = React.forwardRef<HTMLDivElement, BodyLineProps>((props, ref) =>
     const column = flattenColumns[colIndex];
     const colSpan = getColSpan(column);
 
-    // Covered by a previous merge — width belongs to the start cell / spacer already
+    // colSpan===0 still visited here means coverage from another row (e.g. rowSpan),
+    // not a same-row span we already jumped via spanEnd. Keep a hidden placeholder width.
     if (colSpan === 0) {
+      const width = getColumnWidthByIndex(columnsOffset, colIndex);
+      if (isFixedColumn(column)) {
+        flushLeftSpacer();
+        flushRightSpacer();
+        pushVirtualCell(column, colIndex);
+      } else if (colIndex < colStart) {
+        leftSpacerWidth += width;
+      } else if (colIndex <= colEnd) {
+        flushLeftSpacer();
+        pushVirtualCell(column, colIndex);
+      } else {
+        rightSpacerWidth += width;
+      }
       colIndex += 1;
       continue;
     }
