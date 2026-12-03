@@ -13,6 +13,10 @@ export const StaticContext = createContext<StaticContextProps>(null);
 
 export interface GridContextProps {
   columnsOffset: number[];
+  /** First visible scrollable column index (includes buffer) */
+  colStart: number;
+  /** Last visible scrollable column index (includes buffer) */
+  colEnd: number;
 }
 
 export const GridContext = createContext<GridContextProps>(null);

@@ -10,6 +10,7 @@ import type {
   VirtualScrollConfig,
 } from '../interface';
 import BodyLine from './BodyLine';
+import { getVisibleColumnRange } from './colVirtual';
 import { GridContext, StaticContext } from './context';
 
 const ALIGN_MAP: Record<string, 'top' | 'bottom' | 'auto'> = {
@@ -41,6 +42,7 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
     childrenColumnName,
     scrollX,
     direction,
+    componentWidth,
   } = useContext(TableContext, [
     'flattenColumns',
     'onColumnResize',
@@ -50,6 +52,7 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
     'childrenColumnName',
     'scrollX',
     'direction',
+    'componentWidth',
   ]);
 
   const {
@@ -81,6 +84,13 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
     [columnsWidth],
   );
 
+  const [offsetX, setOffsetX] = React.useState(0);
+
+  const { startCol: colStart, endCol: colEnd } = React.useMemo(
+    () => getVisibleColumnRange(columnsOffset, offsetX, componentWidth || 0),
+    [columnsOffset, offsetX, componentWidth],
+  );
+
   React.useEffect(() => {
     columnsWidth.forEach(([key, width]) => {
       onColumnResize(key, width);
@@ -89,6 +99,22 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
 
   // =========================== Ref ============================
   React.useImperativeHandle(ref, () => {
+    const syncOffsetXAfterScroll = (queuedLeft?: number) => {
+      if (queuedLeft !== undefined) {
+        setOffsetX(Math.abs(queuedLeft));
+      }
+      // List may clamp left; sync actual after apply. Skip when left omitted so a
+      // vertical-only scrollTo does not wipe offsetX from a stale snapshot.
+      if (queuedLeft !== undefined) {
+        requestAnimationFrame(() => {
+          const x = listRef.current?.getScrollInfo()?.x;
+          if (x !== undefined) {
+            setOffsetX(Math.abs(x));
+          }
+        });
+      }
+    };
+
     const obj = {
       scrollTo: (config: VirtualScrollConfig) => {
         const { align, offset, ...restConfig } = config;
@@ -100,6 +126,8 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
           offset,
           align: virtualAlign,
         });
+        // scrollTo may not emit onVirtualScroll (esp. left-only); keep col virtual in sync
+        syncOffsetXAfterScroll(restConfig.left);
       },
       nativeElement: listRef.current?.nativeElement,
     } as unknown as GridRef;
@@ -111,6 +139,7 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
         listRef.current?.scrollTo({
           left: value,
         });
+        syncOffsetXAfterScroll(value);
       },
     });
 
@@ -243,7 +272,10 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
   };
 
   // ========================= Context ==========================
-  const gridContext = React.useMemo(() => ({ columnsOffset }), [columnsOffset]);
+  const gridContext = React.useMemo(
+    () => ({ columnsOffset, colStart, colEnd }),
+    [columnsOffset, colStart, colEnd],
+  );
 
   // ========================== Render ==========================
   const tblPrefixCls = `${prefixCls}-tbody`;
@@ -277,12 +309,20 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
         scrollWidth={scrollX as number}
         direction={direction}
         onVirtualScroll={({ x }) => {
+          // Column virtualization uses LTR offset math; list may report negative x in RTL.
+          setOffsetX(Math.abs(x));
           onScroll({
             currentTarget: listRef.current?.nativeElement,
             scrollLeft: x,
           });
         }}
-        onScroll={onTablePropScroll}
+        onScroll={e => {
+          // Simulated horizontal uses list state (holder.scrollLeft stays 0); prefer getScrollInfo.
+          const listX = listRef.current?.getScrollInfo()?.x;
+          const domLeft = Math.abs(e.currentTarget.scrollLeft);
+          setOffsetX(Math.abs(listX ?? domLeft));
+          onTablePropScroll?.(e as React.UIEvent<HTMLDivElement>);
+        }}
         extraRender={extraRender}
       >
         {(item, index, itemProps) => {
