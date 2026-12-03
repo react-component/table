@@ -29,7 +29,6 @@ import ResizeObserver from '@rc-component/resize-observer';
 import {
   getDOM,
   get as getValue,
-  getTargetScrollBarSize,
   isEqual,
   isNonNullable,
   isReactRenderable,
@@ -611,21 +610,9 @@ const Table = <RecordType extends DefaultRecordType>(
       return;
     }
 
-    // Prefer measured gutter. When gap is 0, only fall back to system width for native
-    // overflow:auto/scroll; simulated lists hide the bar (gap=0 is valid — do not invent 15px).
-    const gap = Math.max(0, target.offsetWidth - target.clientWidth);
-    let next = gap;
-    if (gap === 0) {
-      const { overflowY, overflowX } = getComputedStyle(target);
-      const nativeOverflow =
-        overflowY === 'auto' ||
-        overflowY === 'scroll' ||
-        overflowX === 'auto' ||
-        overflowX === 'scroll';
-      if (nativeOverflow) {
-        next = getTargetScrollBarSize(target).width;
-      }
-    }
+    // Prefer measured gutter only. gap=0 is valid (overlay / no overflow / simulated hide) —
+    // do not invent a system width from overflow:auto alone.
+    const next = Math.max(0, target.offsetWidth - target.clientWidth);
 
     setScrollbarSize(prev => (prev === next ? prev : next));
   }, [prefixCls]);

@@ -98,14 +98,23 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
   }, [columnsWidth]);
 
   // =========================== Ref ============================
-  const syncOffsetXFromList = React.useCallback(() => {
-    const x = listRef.current?.getScrollInfo()?.x;
-    if (x !== undefined) {
-      setOffsetX(Math.abs(x));
-    }
-  }, []);
-
   React.useImperativeHandle(ref, () => {
+    const syncOffsetXAfterScroll = (queuedLeft?: number) => {
+      if (queuedLeft !== undefined) {
+        setOffsetX(Math.abs(queuedLeft));
+      }
+      // List may clamp left; sync actual after apply. Skip when left omitted so a
+      // vertical-only scrollTo does not wipe offsetX from a stale snapshot.
+      if (queuedLeft !== undefined) {
+        requestAnimationFrame(() => {
+          const x = listRef.current?.getScrollInfo()?.x;
+          if (x !== undefined) {
+            setOffsetX(Math.abs(x));
+          }
+        });
+      }
+    };
+
     const obj = {
       scrollTo: (config: VirtualScrollConfig) => {
         const { align, offset, ...restConfig } = config;
@@ -118,11 +127,7 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
           align: virtualAlign,
         });
         // scrollTo may not emit onVirtualScroll (esp. left-only); keep col virtual in sync
-        if (restConfig.left !== undefined) {
-          setOffsetX(Math.abs(restConfig.left));
-        } else {
-          syncOffsetXFromList();
-        }
+        syncOffsetXAfterScroll(restConfig.left);
       },
       nativeElement: listRef.current?.nativeElement,
     } as unknown as GridRef;
@@ -134,7 +139,7 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
         listRef.current?.scrollTo({
           left: value,
         });
-        setOffsetX(Math.abs(value));
+        syncOffsetXAfterScroll(value);
       },
     });
 

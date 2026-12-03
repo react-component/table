@@ -167,10 +167,11 @@ const BodyLine = React.forwardRef<HTMLDivElement, BodyLineProps>((props, ref) =>
     rightSpacerWidth = 0;
   };
 
+  // Match VirtualCell / getCellProps: onCell(record, index) uses row index, not renderIndex
   const getColSpan = (column: (typeof flattenColumns)[number]) => {
     const { onCell } = column;
     if (onCell) {
-      const cellProps = onCell(record, renderIndex) as React.TdHTMLAttributes<HTMLElement>;
+      const cellProps = onCell(record, index) as React.TdHTMLAttributes<HTMLElement>;
       if (typeof cellProps?.colSpan === 'number') {
         return cellProps.colSpan;
       }

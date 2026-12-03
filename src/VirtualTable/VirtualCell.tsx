@@ -52,7 +52,7 @@ const VirtualCell = <RecordType,>(props: VirtualCellProps<RecordType>) => {
     getHeight,
   } = props;
 
-  const { render, dataIndex, className: columnClassName, width: colWidth } = column;
+  const { render, dataIndex, className: columnClassName } = column;
 
   const { columnsOffset } = useContext(GridContext, ['columnsOffset']);
 
@@ -72,16 +72,15 @@ const VirtualCell = <RecordType,>(props: VirtualCellProps<RecordType>) => {
   const startColIndex = colIndex - 1;
   const concatColWidth = getColumnWidth(startColIndex, colSpan, columnsOffset);
 
-  // margin offset
-  const marginOffset = colSpan > 1 ? (colWidth as number) - concatColWidth : 0;
-
+  // BodyLine skips covered (colSpan===0) columns, so occupy full span width.
+  // Negative marginRight was only needed when those placeholders stayed in the row.
   // ========================== Style ===========================
   const mergedStyle: React.CSSProperties = {
     ...cellStyle,
     ...style,
     flex: `0 0 ${concatColWidth}px`,
     width: `${concatColWidth}px`,
-    marginRight: marginOffset,
+    marginRight: 0,
     pointerEvents: 'auto',
   };
 
