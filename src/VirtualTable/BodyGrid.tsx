@@ -98,6 +98,13 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
   }, [columnsWidth]);
 
   // =========================== Ref ============================
+  const syncOffsetXFromList = React.useCallback(() => {
+    const x = listRef.current?.getScrollInfo()?.x;
+    if (x !== undefined) {
+      setOffsetX(Math.abs(x));
+    }
+  }, []);
+
   React.useImperativeHandle(ref, () => {
     const obj = {
       scrollTo: (config: VirtualScrollConfig) => {
@@ -110,6 +117,12 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
           offset,
           align: virtualAlign,
         });
+        // scrollTo may not emit onVirtualScroll (esp. left-only); keep col virtual in sync
+        if (restConfig.left !== undefined) {
+          setOffsetX(Math.abs(restConfig.left));
+        } else {
+          syncOffsetXFromList();
+        }
       },
       nativeElement: listRef.current?.nativeElement,
     } as unknown as GridRef;
@@ -121,6 +134,7 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
         listRef.current?.scrollTo({
           left: value,
         });
+        setOffsetX(Math.abs(value));
       },
     });
 
@@ -298,7 +312,10 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
           });
         }}
         onScroll={e => {
-          setOffsetX(Math.abs(e.currentTarget.scrollLeft));
+          // Simulated horizontal uses list state (holder.scrollLeft stays 0); prefer getScrollInfo.
+          const listX = listRef.current?.getScrollInfo()?.x;
+          const domLeft = Math.abs(e.currentTarget.scrollLeft);
+          setOffsetX(Math.abs(listX ?? domLeft));
           onTablePropScroll?.(e as React.UIEvent<HTMLDivElement>);
         }}
         extraRender={extraRender}

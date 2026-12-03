@@ -167,61 +167,82 @@ const BodyLine = React.forwardRef<HTMLDivElement, BodyLineProps>((props, ref) =>
     rightSpacerWidth = 0;
   };
 
-  flattenColumns.forEach((column, colIndex) => {
-    const width = getColumnWidthByIndex(columnsOffset, colIndex);
+  const getColSpan = (column: (typeof flattenColumns)[number]) => {
+    const { onCell } = column;
+    if (onCell) {
+      const cellProps = onCell(record, renderIndex) as React.TdHTMLAttributes<HTMLElement>;
+      if (typeof cellProps?.colSpan === 'number') {
+        return cellProps.colSpan;
+      }
+    }
+    return 1;
+  };
+
+  const pushVirtualCell = (column: (typeof flattenColumns)[number], colIndex: number) => {
+    cells.push(
+      <VirtualCell
+        key={colIndex}
+        className={classNames?.body?.cell}
+        style={styles?.body?.cell}
+        component={cellComponent}
+        rowInfo={rowInfo}
+        column={column}
+        colIndex={colIndex}
+        indent={indent}
+        index={index}
+        renderIndex={renderIndex}
+        record={record}
+        inverse={extra}
+        getHeight={getHeight}
+      />,
+    );
+  };
+
+  for (let colIndex = 0; colIndex < flattenColumns.length;) {
+    const column = flattenColumns[colIndex];
+    const colSpan = getColSpan(column);
+
+    // Covered by a previous merge — width belongs to the start cell / spacer already
+    if (colSpan === 0) {
+      colIndex += 1;
+      continue;
+    }
+
+    const spanEnd = colIndex + Math.max(colSpan, 1) - 1;
+    const spanWidth = (() => {
+      let w = 0;
+      for (let i = colIndex; i <= spanEnd && i < flattenColumns.length; i += 1) {
+        w += getColumnWidthByIndex(columnsOffset, i);
+      }
+      return w;
+    })();
 
     if (isFixedColumn(column)) {
       flushLeftSpacer();
       flushRightSpacer();
-      cells.push(
-        <VirtualCell
-          key={colIndex}
-          className={classNames?.body?.cell}
-          style={styles?.body?.cell}
-          component={cellComponent}
-          rowInfo={rowInfo}
-          column={column}
-          colIndex={colIndex}
-          indent={indent}
-          index={index}
-          renderIndex={renderIndex}
-          record={record}
-          inverse={extra}
-          getHeight={getHeight}
-        />,
-      );
-      return;
+      pushVirtualCell(column, colIndex);
+      colIndex = spanEnd + 1;
+      continue;
     }
 
-    if (colIndex < colStart) {
-      leftSpacerWidth += width;
-      return;
+    const intersectsVisible = spanEnd >= colStart && colIndex <= colEnd;
+
+    if (colIndex < colStart && !intersectsVisible) {
+      leftSpacerWidth += spanWidth;
+      colIndex = spanEnd + 1;
+      continue;
     }
 
-    if (colIndex <= colEnd) {
+    if (intersectsVisible) {
       flushLeftSpacer();
-      cells.push(
-        <VirtualCell
-          key={colIndex}
-          className={classNames?.body?.cell}
-          style={styles?.body?.cell}
-          component={cellComponent}
-          rowInfo={rowInfo}
-          column={column}
-          colIndex={colIndex}
-          indent={indent}
-          index={index}
-          renderIndex={renderIndex}
-          record={record}
-          inverse={extra}
-          getHeight={getHeight}
-        />,
-      );
-      return;
+      pushVirtualCell(column, colIndex);
+      colIndex = spanEnd + 1;
+      continue;
     }
 
-    rightSpacerWidth += width;
-  });
+    rightSpacerWidth += spanWidth;
+    colIndex = spanEnd + 1;
+  }
 
   flushLeftSpacer();
   flushRightSpacer();

@@ -611,9 +611,21 @@ const Table = <RecordType extends DefaultRecordType>(
       return;
     }
 
-    // Prefer measured gutter (Chrome thin bars are often 6-15px); fall back to util system width.
+    // Prefer measured gutter. When gap is 0, only fall back to system width for native
+    // overflow:auto/scroll; simulated lists hide the bar (gap=0 is valid — do not invent 15px).
     const gap = Math.max(0, target.offsetWidth - target.clientWidth);
-    const next = gap > 0 ? gap : getTargetScrollBarSize(target).width;
+    let next = gap;
+    if (gap === 0) {
+      const { overflowY, overflowX } = getComputedStyle(target);
+      const nativeOverflow =
+        overflowY === 'auto' ||
+        overflowY === 'scroll' ||
+        overflowX === 'auto' ||
+        overflowX === 'scroll';
+      if (nativeOverflow) {
+        next = getTargetScrollBarSize(target).width;
+      }
+    }
 
     setScrollbarSize(prev => (prev === next ? prev : next));
   }, [prefixCls]);
