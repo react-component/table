@@ -2,6 +2,7 @@ import React from 'react';
 import { render, fireEvent, act } from '@testing-library/react';
 import { resetWarned, spyElementPrototype } from '@rc-component/util';
 import Table from '../src';
+import { INTERNAL_HOOKS } from '../src/constant';
 
 describe('Table.Expand', () => {
   const expandedRowRender = () => <p>extra data</p>;
@@ -947,6 +948,336 @@ describe('Table.Expand', () => {
       expect(columnTitle).toHaveBeenCalledWith({ expandIcon: expect.anything() });
       expect(container.querySelector('.custom-expand-title .expand-all-icon')).toBeTruthy();
       expect(container.querySelector('.custom-expand-title').textContent).toContain('Details');
+    });
+
+    describe('nested rows', () => {
+      const nestData = [
+        {
+          key: 0,
+          name: 'Lucy',
+          age: 27,
+          children: [
+            { key: 2, name: 'Jim', age: 1, children: [{ key: 4, name: 'Tom', age: 2 }] },
+            { key: 3, name: 'Lily', age: 3 },
+          ],
+        },
+        { key: 1, name: 'Jack', age: 28 },
+      ];
+
+      const getHeaderCells = container => [...container.querySelectorAll('thead th')];
+
+      it('renders an accessible default expand all icon in the header of the icon column', () => {
+        const { container, rerender } = render(createTable({ data: nestData }));
+        expect(container.querySelector('thead .rc-table-row-expand-icon')).toBeFalsy();
+
+        rerender(createTable({ data: nestData, expandable: { showExpandAll: true } }));
+
+        const [nameCell, ageCell] = getHeaderCells(container);
+        const icon = nameCell.querySelector('.rc-table-row-expand-icon');
+        expect(nameCell).toHaveClass('rc-table-cell-with-append');
+        expect(nameCell.firstChild).toBe(icon);
+        expect(nameCell).toHaveTextContent('Name');
+        expect(ageCell.querySelector('.rc-table-row-expand-icon')).toBeFalsy();
+        expect(container.querySelector('.rc-table-row-expand-icon-cell')).toBeFalsy();
+
+        expect(icon.tagName).toBe('BUTTON');
+        expect(icon).toHaveAttribute('aria-expanded', 'false');
+        expect(icon).toHaveAccessibleName('Expand all rows');
+
+        fireEvent.click(icon);
+        expect(icon).toHaveAttribute('aria-expanded', 'true');
+        expect(icon).toHaveAccessibleName('Collapse all rows');
+      });
+
+      it('expands and collapses the nested rows of every level', () => {
+        const onExpand = vi.fn();
+        const onExpandAll = vi.fn();
+        const onExpandedRowsChange = vi.fn();
+        const { container } = render(
+          createTable({
+            data: nestData,
+            components: { ExpandIcon },
+            expandable: { showExpandAll: true, onExpand, onExpandAll, onExpandedRowsChange },
+          }),
+        );
+
+        const icon = container.querySelector('.expand-all-icon');
+        expect(icon).not.toHaveAttribute('data-record-key');
+        expect(icon.getAttribute('data-expanded')).toBe('false');
+        expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+
+        fireEvent.click(icon);
+        expect(icon.getAttribute('data-expanded')).toBe('true');
+        expect(container.querySelectorAll('tbody tr')).toHaveLength(5);
+        expect(onExpandAll).toHaveBeenLastCalledWith(true);
+        expect(onExpandedRowsChange).toHaveBeenLastCalledWith([0, 2]);
+
+        fireEvent.click(icon);
+        expect(icon.getAttribute('data-expanded')).toBe('false');
+        expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+        expect(onExpandAll).toHaveBeenLastCalledWith(false);
+        expect(onExpandedRowsChange).toHaveBeenLastCalledWith([]);
+
+        expect(onExpand).not.toHaveBeenCalled();
+      });
+
+      it('shows expand all until the nested rows of every level are expanded', () => {
+        const onExpandedRowsChange = vi.fn();
+        const { container } = render(
+          createTable({
+            data: nestData,
+            components: { ExpandIcon },
+            expandable: { showExpandAll: true, onExpandedRowsChange },
+          }),
+        );
+
+        const icon = container.querySelector('.expand-all-icon');
+
+        // Only the first level
+        fireEvent.click(container.querySelector('.expand-row-icon[data-record-key="0"]'));
+        expect(container.querySelectorAll('tbody tr')).toHaveLength(4);
+        expect(icon.getAttribute('data-expanded')).toBe('false');
+
+        fireEvent.click(icon);
+        expect(container.querySelectorAll('tbody tr')).toHaveLength(5);
+        expect(icon.getAttribute('data-expanded')).toBe('true');
+        expect(onExpandedRowsChange).toHaveBeenLastCalledWith([0, 2]);
+
+        // Collapse a row of the second level
+        fireEvent.click(container.querySelector('.expand-row-icon[data-record-key="2"]'));
+        expect(icon.getAttribute('data-expanded')).toBe('false');
+      });
+
+      it('supports controlled expandedRowKeys and preserves unrelated keys', () => {
+        const onExpandedRowsChange = vi.fn();
+        const renderTable = expandedRowKeys =>
+          createTable({
+            data: nestData,
+            components: { ExpandIcon },
+            expandable: { showExpandAll: true, onExpandedRowsChange, expandedRowKeys },
+          });
+        const { container, rerender } = render(renderTable([10]));
+
+        const icon = container.querySelector('.expand-all-icon');
+        fireEvent.click(icon);
+        expect(onExpandedRowsChange).toHaveBeenLastCalledWith([10, 0, 2]);
+        expect(icon.getAttribute('data-expanded')).toBe('false');
+        expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+
+        rerender(renderTable([10, 0, 2]));
+        expect(icon.getAttribute('data-expanded')).toBe('true');
+        expect(container.querySelectorAll('tbody tr')).toHaveLength(5);
+
+        fireEvent.click(icon);
+        expect(onExpandedRowsChange).toHaveBeenLastCalledWith([10]);
+      });
+
+      it('supports childrenColumnName', () => {
+        const onExpandedRowsChange = vi.fn();
+        const { container } = render(
+          createTable({
+            data: [
+              {
+                key: 0,
+                name: 'Lucy',
+                age: 27,
+                list: [{ key: 2, name: 'Jim', age: 1, list: [{ key: 3, name: 'Tom', age: 2 }] }],
+              },
+              // `children` is not the children column here
+              { key: 1, name: 'Jack', age: 28, children: [{ key: 4, name: 'Lily', age: 3 }] },
+            ],
+            components: { ExpandIcon },
+            expandable: { showExpandAll: true, childrenColumnName: 'list', onExpandedRowsChange },
+          }),
+        );
+
+        fireEvent.click(container.querySelector('.expand-all-icon'));
+        expect(onExpandedRowsChange).toHaveBeenLastCalledWith([0, 2]);
+        expect(container.querySelectorAll('tbody tr')).toHaveLength(4);
+      });
+
+      it('expands the same rows as the row icons', () => {
+        const onExpandedRowsChange = vi.fn();
+        const { container } = render(
+          createTable({
+            data: [
+              { key: 0, name: 'Lucy', age: 27, children: [{ key: 6, name: 'Jim', age: 1 }] },
+              { key: 1, name: 'Jack', age: 28 },
+              { key: 2, name: 'Jack', age: 28, children: null },
+              { key: 3, name: 'Jack', age: 28, children: [] },
+              { key: 4, name: 'Jack', age: 28, children: undefined },
+              { key: 5, name: 'Jack', age: 28, children: false },
+              { key: 7, name: 'Jack', age: 28, children: 1 },
+            ],
+            components: { ExpandIcon },
+            expandable: { showExpandAll: true, onExpandedRowsChange },
+          }),
+        );
+
+        const expandableKeys = [
+          ...container.querySelectorAll('.expand-row-icon:not(:disabled)'),
+        ].map(icon => Number(icon.getAttribute('data-record-key')));
+        expect(expandableKeys).not.toHaveLength(0);
+
+        fireEvent.click(container.querySelector('.expand-all-icon'));
+        expect(onExpandedRowsChange).toHaveBeenLastCalledWith(expandableKeys);
+        expect(container.querySelector('.expand-all-icon').getAttribute('data-expanded')).toBe(
+          'true',
+        );
+      });
+
+      it('does not render the expand all icon without nested rows', () => {
+        const { container } = render(createTable({ expandable: { showExpandAll: true } }));
+
+        expect(container.querySelector('thead .rc-table-row-expand-icon')).toBeFalsy();
+        expect(container.querySelector('.rc-table-cell-with-append')).toBeFalsy();
+      });
+
+      it('renders a spaced expand all icon when no nested row is expandable', () => {
+        const onExpandAll = vi.fn();
+        const { container } = render(
+          createTable({
+            internalHooks: INTERNAL_HOOKS,
+            expandable: { __PARENT_RENDER_ICON__: true, showExpandAll: true, onExpandAll },
+          }),
+        );
+
+        const icon = container.querySelector('thead .rc-table-row-expand-icon');
+        expect(icon).toHaveClass('rc-table-row-spaced');
+        expect(container.querySelectorAll('tbody .rc-table-row-spaced')).toHaveLength(2);
+
+        fireEvent.click(icon);
+        expect(onExpandAll).not.toHaveBeenCalled();
+      });
+
+      it('follows expandIconColumnIndex', () => {
+        const { container, rerender } = render(
+          createTable({
+            data: nestData,
+            components: { ExpandIcon },
+            expandable: { showExpandAll: true, expandIconColumnIndex: 1 },
+          }),
+        );
+
+        const [nameCell, ageCell] = getHeaderCells(container);
+        expect(nameCell.querySelector('.expand-all-icon')).toBeFalsy();
+        expect(ageCell.querySelector('.expand-all-icon')).toBeTruthy();
+        expect(container.querySelector('tbody td:nth-child(2) .expand-row-icon')).toBeTruthy();
+
+        // Row icons are hidden
+        rerender(
+          createTable({
+            data: nestData,
+            components: { ExpandIcon },
+            expandable: { showExpandAll: true, showExpandColumn: false },
+          }),
+        );
+        expect(container.querySelector('.expand-row-icon')).toBeFalsy();
+        expect(container.querySelector('.expand-all-icon')).toBeFalsy();
+      });
+
+      it('renders the expand all icon in the leaf header of grouped columns', () => {
+        const { container } = render(
+          createTable({
+            data: nestData,
+            columns: [
+              { title: 'Group', key: 'group', children: sampleColumns },
+              { title: 'Address', dataIndex: 'address', key: 'address' },
+            ],
+            components: { ExpandIcon },
+            expandable: { showExpandAll: true },
+          }),
+        );
+
+        expect(container.querySelectorAll('.expand-all-icon')).toHaveLength(1);
+
+        const headerCell = container.querySelector('.expand-all-icon').closest('th');
+        expect(headerCell).toHaveTextContent('Name');
+        expect(headerCell.parentElement).toBe(container.querySelectorAll('thead tr')[1]);
+      });
+
+      describe('renders the expand all icon in the header which spans the icon column', () => {
+        const mergedColumns = (userColumn, hiddenColumn, userFirst) => {
+          const columns = [
+            { title: 'User', dataIndex: 'name', key: 'name', ...userColumn },
+            { title: 'Hidden', dataIndex: 'age', key: 'age', ...hiddenColumn },
+          ];
+
+          return [
+            ...(userFirst ? columns : columns.reverse()),
+            { title: 'Address', dataIndex: 'address', key: 'address' },
+          ];
+        };
+
+        it.each([
+          ['colSpan', 1, mergedColumns({ colSpan: 2 }, { colSpan: 0 }, true)],
+          ['colSpan of the next column', 0, mergedColumns({ colSpan: 2 }, { colSpan: 0 }, false)],
+          [
+            'onHeaderCell',
+            1,
+            mergedColumns(
+              { onHeaderCell: () => ({ colSpan: 2 }) },
+              { onHeaderCell: () => ({ colSpan: 0 }) },
+              true,
+            ),
+          ],
+          [
+            'onHeaderCell of the next column',
+            0,
+            mergedColumns(
+              { onHeaderCell: () => ({ colSpan: 2 }) },
+              { onHeaderCell: () => ({ colSpan: 0 }) },
+              false,
+            ),
+          ],
+        ])('merged by %s', (_, expandIconColumnIndex, columns) => {
+          const { container } = render(
+            createTable({
+              data: nestData,
+              columns,
+              components: { ExpandIcon },
+              expandable: { showExpandAll: true, expandIconColumnIndex },
+            }),
+          );
+
+          const [userCell, addressCell] = getHeaderCells(container);
+          expect(getHeaderCells(container)).toHaveLength(2);
+          expect(userCell).toHaveTextContent('User');
+          expect(userCell.querySelector('.expand-all-icon')).toBeTruthy();
+          expect(addressCell.querySelector('.expand-all-icon')).toBeFalsy();
+        });
+      });
+
+      it('renders the expand all icon when the colSpan of the icon column is undefined', () => {
+        const { container } = render(
+          createTable({
+            data: nestData,
+            columns: [{ ...sampleColumns[0], colSpan: undefined }, sampleColumns[1]],
+            components: { ExpandIcon },
+            expandable: { showExpandAll: true },
+          }),
+        );
+
+        expect(getHeaderCells(container)[0].querySelector('.expand-all-icon')).toBeTruthy();
+      });
+
+      it('renders a single expand all icon with fixed header', () => {
+        const { container } = render(
+          createTable({
+            data: nestData,
+            scroll: { y: 100 },
+            components: { ExpandIcon },
+            expandable: { showExpandAll: true },
+          }),
+        );
+
+        const icons = container.querySelectorAll('.expand-all-icon');
+        expect(icons).toHaveLength(1);
+        expect(icons[0].closest('.rc-table-header')).toBeTruthy();
+
+        fireEvent.click(icons[0]);
+        expect(container.querySelectorAll('tbody tr.rc-table-row')).toHaveLength(5);
+      });
     });
   });
 

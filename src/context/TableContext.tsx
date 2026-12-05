@@ -57,6 +57,8 @@ export interface TableContextProps<RecordType = any> {
   expandIcon: RenderExpandIcon<RecordType>;
   onTriggerExpand: TriggerEventHandler<RecordType>;
   expandIconColumnIndex: number;
+  /** Expand all control of nested rows. They have no expand column to hold it */
+  nestExpandAllNode?: React.ReactNode;
   allColumnsFixedLeft: boolean;
 
   // Column

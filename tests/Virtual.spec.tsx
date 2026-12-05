@@ -326,6 +326,36 @@ describe('Table.Virtual', () => {
       expect(container.querySelector('[data-row-key="child"]')).toHaveClass('bamboo');
     });
 
+    it('expands all tree rows from the header', () => {
+      const { container } = getTable({
+        data: [
+          {
+            name: 'parent',
+            age: 0,
+            address: 'address0',
+            children: [
+              {
+                name: 'child',
+                age: 1,
+                address: 'address1',
+              },
+            ],
+          },
+        ],
+        expandable: {
+          showExpandAll: true,
+        },
+      });
+
+      const icon = container.querySelector('thead th .rc-table-row-expand-icon');
+      expect(icon).toHaveAttribute('aria-expanded', 'false');
+      expect(container.querySelector('[data-row-key="child"]')).toBeFalsy();
+
+      fireEvent.click(icon);
+      expect(icon).toHaveAttribute('aria-expanded', 'true');
+      expect(container.querySelector('[data-row-key="child"]')).toBeTruthy();
+    });
+
     it('fixed', () => {
       const { container } = getTable({
         columns: [

@@ -108,6 +108,46 @@ export function findAllChildrenKeys<RecordType>(
   return keys;
 }
 
+/**
+ * Whether a nested row shows an expandable icon.
+ * Shared by the row icons and the expand all control so they always cover the same rows.
+ */
+export function isNestRowExpandable<RecordType>(
+  record: RecordType,
+  childrenColumnName: string,
+): boolean {
+  return !!(childrenColumnName && record && (record as any)[childrenColumnName]);
+}
+
+/**
+ * Collect the keys of all the expandable nested rows, whatever their level.
+ * Unlike `findAllChildrenKeys`, rows without children are skipped.
+ */
+export function findNestExpandableKeys<RecordType>(
+  data: readonly RecordType[],
+  getRowKey: GetRowKey<RecordType>,
+  childrenColumnName: string,
+): Key[] {
+  const keys: Key[] = [];
+
+  function dig(list: readonly RecordType[]) {
+    list.forEach((item, index) => {
+      if (isNestRowExpandable(item, childrenColumnName)) {
+        keys.push(getRowKey(item, index));
+
+        const children = (item as any)[childrenColumnName];
+        if (Array.isArray(children)) {
+          dig(children);
+        }
+      }
+    });
+  }
+
+  dig(data);
+
+  return keys;
+}
+
 export function computedExpandedClassName<RecordType>(
   cls: ExpandableConfig<RecordType>['expandedRowClassName'],
   record: RecordType,
