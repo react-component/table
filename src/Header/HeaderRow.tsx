@@ -53,20 +53,30 @@ const HeaderRow = <RecordType extends any>(props: RowProps<RecordType>) => {
 
   const columnsKey = getColumnsKey(cells.map(cell => cell.column));
 
+  // `onHeaderCell` can change the span of a cell, which moves the cells after it
+  let colOffset = 0;
+
   return (
     <RowComponent {...rowProps} className={classNames.row} style={styles.row}>
       {cells.map((cell: CellType<RecordType>, cellIndex) => {
         const { column, colStart, colEnd, colSpan, hasSubColumns } = cell;
         const fixedInfo = getCellFixedInfo(colStart, colEnd, flattenColumns, stickyOffsets);
 
-        // Same column as the icons of nested rows, see `getCellProps` in `BodyRow`
+        const additionalProps: React.ThHTMLAttributes<HTMLElement> =
+          column?.onHeaderCell?.(column) || {};
+
+        // Same column as the icons of nested rows, see `getCellProps` in `BodyRow`.
+        // It is the header cell which covers that column once the header spans are applied.
+        const mergedColSpan = additionalProps.colSpan ?? colSpan ?? 1;
+        const mergedColStart = colStart + colOffset;
+        colOffset += mergedColSpan - (colSpan ?? 1);
+
         const appendNode =
-          !hasSubColumns && colStart <= expandColumnIndex && expandColumnIndex <= colEnd
+          !hasSubColumns &&
+          mergedColStart <= expandColumnIndex &&
+          expandColumnIndex < mergedColStart + mergedColSpan
             ? nestExpandAllNode
             : null;
-
-        const additionalProps: React.HTMLAttributes<HTMLElement> =
-          column?.onHeaderCell?.(column) || {};
 
         return (
           <Cell
