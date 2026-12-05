@@ -11,7 +11,12 @@ import type {
   TriggerEventHandler,
 } from '../interface';
 import type { TableProps } from '../Table';
-import { findAllChildrenKeys, renderExpandIcon, renderRowExpandIcon } from '../utils/expandUtil';
+import {
+  findAllChildrenKeys,
+  findNestExpandableKeys,
+  renderExpandIcon,
+  renderRowExpandIcon,
+} from '../utils/expandUtil';
 import { getExpandableProps } from '../utils/legacyUtil';
 
 type ExpandAllInfo<RecordType> = Pick<
@@ -99,28 +104,29 @@ export default function useExpand<RecordType>(
     [expandedRowKeys, innerExpandedKeys],
   );
 
-  const expandableRows = React.useMemo(() => {
-    if (!showExpandAll || expandableType !== 'row') {
+  const expandableKeys = React.useMemo<Key[]>(() => {
+    if (!showExpandAll || !expandableType) {
       return [];
     }
 
-    return mergedData.reduce<{ key: Key; record: RecordType }[]>((rows, record, index) => {
+    // Nested rows are expandable at every level, like `defaultExpandAllRows`
+    if (expandableType === 'nest') {
+      return findNestExpandableKeys(mergedData, getRowKey, mergedChildrenColumnName);
+    }
+
+    return mergedData.reduce<Key[]>((keys, record, index) => {
       if (!rowExpandable || rowExpandable(record)) {
-        rows.push({
-          key: getRowKey(record, index),
-          record,
-        });
+        keys.push(getRowKey(record, index));
       }
-      return rows;
+      return keys;
     }, []);
     // `rowExpandable` is intentionally omitted because it is commonly an unstable inline function.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expandableType, getRowKey, mergedData, showExpandAll]);
+  }, [expandableType, getRowKey, mergedChildrenColumnName, mergedData, showExpandAll]);
 
   const allExpanded = React.useMemo(
-    () =>
-      expandableRows.length > 0 && expandableRows.every(({ key }) => mergedExpandedKeys.has(key)),
-    [expandableRows, mergedExpandedKeys],
+    () => expandableKeys.length > 0 && expandableKeys.every(key => mergedExpandedKeys.has(key)),
+    [expandableKeys, mergedExpandedKeys],
   );
 
   const onTriggerExpand: TriggerEventHandler<RecordType> = React.useCallback(
@@ -149,14 +155,14 @@ export default function useExpand<RecordType>(
 
   const onTriggerExpandAll: React.MouseEventHandler<HTMLElement> = useEvent(event => {
     event.stopPropagation();
-    if (!expandableRows.length) {
+    if (!expandableKeys.length) {
       return;
     }
 
     const nextExpanded = !allExpanded;
     const nextExpandedKeys = new Set(mergedExpandedKeys);
 
-    expandableRows.forEach(({ key }) => {
+    expandableKeys.forEach(key => {
       if (nextExpanded) {
         nextExpandedKeys.add(key);
       } else {
@@ -172,14 +178,14 @@ export default function useExpand<RecordType>(
 
   const expandAllInfo = React.useMemo<ExpandAllInfo<RecordType> | undefined>(
     () =>
-      showExpandAll && expandableType === 'row'
+      showExpandAll && expandableType
         ? {
             expanded: allExpanded,
-            expandable: expandableRows.length > 0,
+            expandable: expandableKeys.length > 0,
             onClick: onTriggerExpandAll,
           }
         : undefined,
-    [allExpanded, expandableRows.length, expandableType, onTriggerExpandAll, showExpandAll],
+    [allExpanded, expandableKeys.length, expandableType, onTriggerExpandAll, showExpandAll],
   );
 
   // Warning if use `expandedRowRender` and nest children in the same time

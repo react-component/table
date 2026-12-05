@@ -37,7 +37,12 @@ const HeaderRow = <RecordType extends any>(props: RowProps<RecordType>) => {
     classNames,
     styles,
   } = props;
-  const { prefixCls } = useContext(TableContext, ['prefixCls']);
+  const { prefixCls, expandIconColumnIndex, nestExpandAllNode } = useContext(TableContext, [
+    'prefixCls',
+    'expandIconColumnIndex',
+    'nestExpandAllNode',
+  ]);
+  const expandColumnIndex = expandIconColumnIndex || 0;
   let rowProps: React.HTMLAttributes<HTMLElement>;
   if (onHeaderRow) {
     rowProps = onHeaderRow(
@@ -51,10 +56,17 @@ const HeaderRow = <RecordType extends any>(props: RowProps<RecordType>) => {
   return (
     <RowComponent {...rowProps} className={classNames.row} style={styles.row}>
       {cells.map((cell: CellType<RecordType>, cellIndex) => {
-        const { column, colStart, colEnd, colSpan } = cell;
+        const { column, colStart, colEnd, colSpan, hasSubColumns } = cell;
         const fixedInfo = getCellFixedInfo(colStart, colEnd, flattenColumns, stickyOffsets);
 
-        const additionalProps: React.HTMLAttributes<HTMLElement> = column?.onHeaderCell?.(column) || {};
+        // Same column as the icons of nested rows, see `getCellProps` in `BodyRow`
+        const appendNode =
+          !hasSubColumns && colStart <= expandColumnIndex && expandColumnIndex <= colEnd
+            ? nestExpandAllNode
+            : null;
+
+        const additionalProps: React.HTMLAttributes<HTMLElement> =
+          column?.onHeaderCell?.(column) || {};
 
         return (
           <Cell
@@ -67,6 +79,7 @@ const HeaderRow = <RecordType extends any>(props: RowProps<RecordType>) => {
             key={columnsKey[cellIndex]}
             {...fixedInfo}
             additionalProps={additionalProps}
+            appendNode={appendNode}
             rowType="header"
           />
         );

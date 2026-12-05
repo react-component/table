@@ -90,7 +90,7 @@ Then open `http://localhost:8000`.
 | expandable.expandIcon | props => ReactNode |  | Deprecated. Use `components.ExpandIcon`; retained as a row-only fallback |
 | expandable.indentSize | Number | 15 | indentSize for every level of data.i.children, better using with column.width specified |
 | expandable.rowExpandable | (record) => boolean |  | Config row support expandable |
-| expandable.showExpandAll | Boolean | false | Show expand all icon in the expand column header when using `expandedRowRender` |
+| expandable.showExpandAll | Boolean | false | Show expand all icon in the header. With `expandedRowRender` it is in the expand column; with nested data it is in the column of the row expand icons and covers every level |
 | expandable.onExpand | Function(expanded, record) |  | function to call when click expand icon |
 | expandable.onExpandAll | Function(expanded) |  | function to call when click expand all icon |
 | expandable.onExpandedRowsChange | Function(expandedRows) |  | function to call when the expanded rows change |
