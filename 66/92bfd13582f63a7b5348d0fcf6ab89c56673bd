@@ -1,0 +1,26 @@
+src/utils/expandUtil.tsx
+  s_5efac1cc18865d::t_93e43d24b1851c 95,101-103,105,107-108
+src/hooks/useExpand.ts
+  s_5efac1cc18865d::t_93e43d24b1851c 14,109
+src/hooks/useRowInfo.tsx
+  s_5efac1cc18865d::t_93e43d24b1851c 82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "6692bfd13582f63a7b5348d0fcf6ab89c56673bd",
+  "prompts": {},
+  "sessions": {
+    "s_5efac1cc18865d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29c78-60fe-71c2-ab4e-8bcd7da10f71",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "二货机器人 <smith3816@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_93e43d24b1851c": 10
+  }
+}
