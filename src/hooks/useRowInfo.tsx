@@ -1,7 +1,6 @@
 import { useContext } from '@rc-component/context';
 import type { TableContextProps } from '../context/TableContext';
 import TableContext from '../context/TableContext';
-import { isNestRowExpandable } from '../utils/expandUtil';
 import { getColumnsKey } from '../utils/valueUtil';
 import { useEvent } from '@rc-component/util';
 import { clsx } from 'clsx';
@@ -80,7 +79,7 @@ export default function useRowInfo<RecordType>(
 
   const expanded = expandedKeys && expandedKeys.has(rowKey);
 
-  const hasNestChildren = isNestRowExpandable(record, childrenColumnName);
+  const hasNestChildren = !!record?.[childrenColumnName];
 
   const onInternalTriggerExpand = useEvent(onTriggerExpand);
 

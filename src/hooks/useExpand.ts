@@ -11,12 +11,7 @@ import type {
   TriggerEventHandler,
 } from '../interface';
 import type { TableProps } from '../Table';
-import {
-  findAllChildrenKeys,
-  findNestExpandableKeys,
-  renderExpandIcon,
-  renderRowExpandIcon,
-} from '../utils/expandUtil';
+import { findAllChildrenKeys, renderExpandIcon, renderRowExpandIcon } from '../utils/expandUtil';
 import { getExpandableProps } from '../utils/legacyUtil';
 
 type ExpandAllInfo<RecordType> = Pick<
@@ -111,7 +106,7 @@ export default function useExpand<RecordType>(
 
     // Nested rows are expandable at every level, like `defaultExpandAllRows`
     if (expandableType === 'nest') {
-      return findNestExpandableKeys(mergedData, getRowKey, mergedChildrenColumnName);
+      return findAllChildrenKeys(mergedData, getRowKey, mergedChildrenColumnName, true);
     }
 
     return mergedData.reduce<Key[]>((keys, record, index) => {
