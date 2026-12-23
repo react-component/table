@@ -686,7 +686,7 @@ describe('Table.Expand', () => {
       const expandAllIcon = container.querySelector('.expand-all-icon');
       const rowIcons = container.querySelectorAll('.expand-row-icon');
 
-      expect(expandAllIcon).toBeTruthy();
+      expect(container.querySelectorAll('thead .expand-all-icon')).toHaveLength(1);
       expect(expandAllIcon).not.toHaveAttribute('data-record-key');
       expect(rowIcons).toHaveLength(2);
       expect(rowIcons[0]).toHaveAttribute('data-record-key', '0');

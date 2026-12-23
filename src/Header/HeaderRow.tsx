@@ -37,14 +37,10 @@ const HeaderRow = <RecordType extends any>(props: RowProps<RecordType>) => {
     classNames,
     styles,
   } = props;
-  const { prefixCls, expandIconColumnIndex, expandableType, ExpandIcon, expandAllInfo } =
-    useContext(TableContext, [
-      'prefixCls',
-      'expandIconColumnIndex',
-      'expandableType',
-      'ExpandIcon',
-      'expandAllInfo',
-    ]);
+  const { prefixCls, expandIconColumnIndex, expandableType, expandAllNode } = useContext(
+    TableContext,
+    ['prefixCls', 'expandIconColumnIndex', 'expandableType', 'expandAllNode'],
+  );
   let rowProps: React.HTMLAttributes<HTMLElement>;
   if (onHeaderRow) {
     rowProps = onHeaderRow(
@@ -58,11 +54,6 @@ const HeaderRow = <RecordType extends any>(props: RowProps<RecordType>) => {
   // =============================== Expand ===============================
   const expandColumnIndex = expandIconColumnIndex || 0;
 
-  const expandAllNode =
-    expandableType === 'nest' && expandAllInfo ? (
-      <ExpandIcon type="all" prefixCls={prefixCls} {...expandAllInfo} />
-    ) : null;
-
   // =============================== Render ===============================
   return (
     <RowComponent {...rowProps} className={classNames.row} style={styles.row}>
@@ -72,7 +63,8 @@ const HeaderRow = <RecordType extends any>(props: RowProps<RecordType>) => {
 
         const additionalProps: React.HTMLAttributes<HTMLElement> =
           column?.onHeaderCell?.(column) || {};
-        const appendNode = leafColumnIndex === expandColumnIndex ? expandAllNode : null;
+        const appendNode =
+          expandableType === 'nest' && leafColumnIndex === expandColumnIndex ? expandAllNode : null;
 
         return (
           <Cell

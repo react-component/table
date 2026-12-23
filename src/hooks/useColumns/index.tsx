@@ -7,8 +7,6 @@ import type {
   ColumnType,
   Direction,
   ExpandColumnTitle,
-  ExpandIconComponent,
-  ExpandIconProps,
   FixedType,
   GetRowKey,
   Key,
@@ -105,8 +103,7 @@ function useColumns<RecordType>(
     getRowKey,
     onTriggerExpand,
     expandIcon,
-    ExpandIcon,
-    expandAllInfo,
+    expandAllNode,
     rowExpandable,
     expandIconColumnIndex,
     expandedRowOffset = 0,
@@ -126,8 +123,7 @@ function useColumns<RecordType>(
     getRowKey: GetRowKey<RecordType>;
     onTriggerExpand: TriggerEventHandler<RecordType>;
     expandIcon: RenderExpandIcon<RecordType>;
-    ExpandIcon: ExpandIconComponent<RecordType>;
-    expandAllInfo?: Pick<ExpandIconProps<RecordType>, 'expanded' | 'expandable' | 'onClick'>;
+    expandAllNode?: React.ReactNode;
     rowExpandable?: (record: RecordType) => boolean;
     expandIconColumnIndex?: number;
     direction?: Direction;
@@ -197,9 +193,6 @@ function useColumns<RecordType>(
         fixedColumn = prevColumn ? prevColumn.fixed : null;
       }
 
-      const expandAllNode = expandAllInfo ? (
-        <ExpandIcon type="all" prefixCls={prefixCls} {...expandAllInfo} />
-      ) : undefined;
       const mergedColumnTitle =
         typeof columnTitle === 'function'
           ? columnTitle({ expandIcon: expandAllNode })
@@ -259,8 +252,7 @@ function useColumns<RecordType>(
     getRowKey,
     expandedKeys,
     expandIcon,
-    ExpandIcon,
-    expandAllInfo,
+    expandAllNode,
     columnTitle,
     direction,
     expandedRowOffset,

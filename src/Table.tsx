@@ -78,7 +78,6 @@ import Panel from './Panel';
 import StickyScrollBar from './stickyScrollBar';
 import Column from './sugar/Column';
 import ColumnGroup from './sugar/ColumnGroup';
-import { DefaultExpandIcon } from './utils/expandUtil';
 import { getColumnsKey, validNumberValue } from './utils/valueUtil';
 
 export type CompareProps<T extends React.ComponentType<any>> = (
@@ -317,10 +316,8 @@ const Table = <RecordType extends DefaultRecordType>(
     mergedExpandIcon,
     mergedChildrenColumnName,
     onTriggerExpand,
-    expandAllInfo,
+    expandAllNode,
   ] = useExpand(props, mergedData, getRowKey);
-
-  const MergedExpandIcon = components?.ExpandIcon || DefaultExpandIcon;
 
   // ====================== Column ======================
   const scrollX = scroll?.x;
@@ -337,8 +334,7 @@ const Table = <RecordType extends DefaultRecordType>(
       // https://github.com/ant-design/ant-design/issues/23894
       onTriggerExpand,
       expandIcon: mergedExpandIcon,
-      ExpandIcon: MergedExpandIcon,
-      expandAllInfo,
+      expandAllNode,
       expandIconColumnIndex: expandableConfig.expandIconColumnIndex,
       direction,
       scrollWidth: useInternalHooks && tailor && typeof scrollX === 'number' ? scrollX : null,
@@ -921,8 +917,7 @@ const Table = <RecordType extends DefaultRecordType>(
       expandedRowOffset: expandableConfig.expandedRowOffset,
       onTriggerExpand,
       expandIconColumnIndex: expandableConfig.expandIconColumnIndex,
-      ExpandIcon: MergedExpandIcon,
-      expandAllInfo,
+      expandAllNode,
       indentSize: expandableConfig.indentSize,
       allColumnsFixedLeft: flattenColumns.every(col => col.fixed === 'start'),
       emptyNode,
@@ -981,8 +976,7 @@ const Table = <RecordType extends DefaultRecordType>(
       expandableConfig.expandedRowOffset,
       onTriggerExpand,
       expandableConfig.expandIconColumnIndex,
-      MergedExpandIcon,
-      expandAllInfo,
+      expandAllNode,
       expandableConfig.indentSize,
       emptyNode,
 

@@ -4,20 +4,19 @@ import { INTERNAL_HOOKS } from '../constant';
 import type {
   ExpandableConfig,
   ExpandableType,
-  ExpandIconProps,
   GetRowKey,
   Key,
   RenderExpandIcon,
   TriggerEventHandler,
 } from '../interface';
 import type { TableProps } from '../Table';
-import { findAllChildrenKeys, renderExpandIcon, renderRowExpandIcon } from '../utils/expandUtil';
+import {
+  DefaultExpandIcon,
+  findAllChildrenKeys,
+  renderExpandIcon,
+  renderRowExpandIcon,
+} from '../utils/expandUtil';
 import { getExpandableProps } from '../utils/legacyUtil';
-
-type ExpandAllInfo<RecordType> = Pick<
-  ExpandIconProps<RecordType>,
-  'expanded' | 'expandable' | 'onClick'
->;
 
 export default function useExpand<RecordType>(
   props: TableProps<RecordType>,
@@ -30,7 +29,7 @@ export default function useExpand<RecordType>(
   expandIcon: RenderExpandIcon<RecordType>,
   childrenColumnName: string,
   onTriggerExpand: TriggerEventHandler<RecordType>,
-  expandAllInfo: ExpandAllInfo<RecordType> | undefined,
+  expandAllNode: React.ReactNode,
 ] {
   const expandableConfig = getExpandableProps(props);
 
@@ -171,16 +170,26 @@ export default function useExpand<RecordType>(
     onExpandedRowsChange?.(keys);
   });
 
-  const expandAllInfo = React.useMemo<ExpandAllInfo<RecordType> | undefined>(
+  const expandAllNode = React.useMemo(
     () =>
       showExpandAll && expandableType
-        ? {
+        ? React.createElement(customizeExpandIcon || DefaultExpandIcon, {
+            type: 'all',
+            prefixCls: props.prefixCls,
             expanded: allExpanded,
             expandable: expandableKeys.length > 0,
             onClick: onTriggerExpandAll,
-          }
+          })
         : undefined,
-    [allExpanded, expandableKeys.length, expandableType, onTriggerExpandAll, showExpandAll],
+    [
+      allExpanded,
+      customizeExpandIcon,
+      expandableKeys.length,
+      expandableType,
+      onTriggerExpandAll,
+      props.prefixCls,
+      showExpandAll,
+    ],
   );
 
   // Warning if use `expandedRowRender` and nest children in the same time
@@ -201,6 +210,6 @@ export default function useExpand<RecordType>(
     mergedExpandIcon,
     mergedChildrenColumnName,
     onTriggerExpand,
-    expandAllInfo,
+    expandAllNode,
   ];
 }
