@@ -37,10 +37,10 @@ const HeaderRow = <RecordType extends any>(props: RowProps<RecordType>) => {
     classNames,
     styles,
   } = props;
-  const { prefixCls, expandIconColumnIndex, expandAllNode } = useContext(TableContext, [
+  const { prefixCls, expandIconColumnIndex, renderExpandAll } = useContext(TableContext, [
     'prefixCls',
     'expandIconColumnIndex',
-    'expandAllNode',
+    'renderExpandAll',
   ]);
   let rowProps: React.HTMLAttributes<HTMLElement>;
   if (onHeaderRow) {
@@ -66,7 +66,7 @@ const HeaderRow = <RecordType extends any>(props: RowProps<RecordType>) => {
         const additionalProps: React.ThHTMLAttributes<HTMLElement> =
           column?.onHeaderCell?.(column) || {};
         let appendNode: React.ReactNode;
-        if (expandAllNode) {
+        if (renderExpandAll) {
           // onHeaderCell can change the span and shift subsequent cells in this row.
           const mergedColSpan = additionalProps.colSpan ?? colSpan;
           const mergedColStart = colStart + colOffset;
@@ -77,7 +77,7 @@ const HeaderRow = <RecordType extends any>(props: RowProps<RecordType>) => {
             mergedColStart <= expandColumnIndex &&
             expandColumnIndex < mergedColStart + mergedColSpan
           ) {
-            appendNode = expandAllNode;
+            appendNode = renderExpandAll();
           }
         }
 

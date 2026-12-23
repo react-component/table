@@ -316,7 +316,7 @@ const Table = <RecordType extends DefaultRecordType>(
     mergedExpandIcon,
     mergedChildrenColumnName,
     onTriggerExpand,
-    expandAllNode,
+    renderExpandAll,
   ] = useExpand(props, mergedData, getRowKey);
 
   // ====================== Column ======================
@@ -334,7 +334,7 @@ const Table = <RecordType extends DefaultRecordType>(
       // https://github.com/ant-design/ant-design/issues/23894
       onTriggerExpand,
       expandIcon: mergedExpandIcon,
-      expandAllNode,
+      renderExpandAll: expandableType === 'row' ? renderExpandAll : undefined,
       expandIconColumnIndex: expandableConfig.expandIconColumnIndex,
       direction,
       scrollWidth: useInternalHooks && tailor && typeof scrollX === 'number' ? scrollX : null,
@@ -917,7 +917,7 @@ const Table = <RecordType extends DefaultRecordType>(
       expandedRowOffset: expandableConfig.expandedRowOffset,
       onTriggerExpand,
       expandIconColumnIndex: expandableConfig.expandIconColumnIndex,
-      expandAllNode: expandableType === 'nest' ? expandAllNode : undefined,
+      renderExpandAll: expandableType === 'nest' ? renderExpandAll : undefined,
       indentSize: expandableConfig.indentSize,
       allColumnsFixedLeft: flattenColumns.every(col => col.fixed === 'start'),
       emptyNode,
@@ -976,7 +976,7 @@ const Table = <RecordType extends DefaultRecordType>(
       expandableConfig.expandedRowOffset,
       onTriggerExpand,
       expandableConfig.expandIconColumnIndex,
-      expandAllNode,
+      renderExpandAll,
       expandableConfig.indentSize,
       emptyNode,
 

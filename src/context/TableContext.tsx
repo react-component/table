@@ -57,7 +57,7 @@ export interface TableContextProps<RecordType = any> {
   expandIcon: RenderExpandIcon<RecordType>;
   onTriggerExpand: TriggerEventHandler<RecordType>;
   expandIconColumnIndex: number;
-  expandAllNode?: React.ReactNode;
+  renderExpandAll?: () => React.ReactNode;
   allColumnsFixedLeft: boolean;
 
   // Column

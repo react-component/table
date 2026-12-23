@@ -29,7 +29,7 @@ export default function useExpand<RecordType>(
   expandIcon: RenderExpandIcon<RecordType>,
   childrenColumnName: string,
   onTriggerExpand: TriggerEventHandler<RecordType>,
-  expandAllNode: React.ReactNode,
+  renderExpandAll: (() => React.ReactNode) | undefined,
 ] {
   const expandableConfig = getExpandableProps(props);
 
@@ -170,27 +170,27 @@ export default function useExpand<RecordType>(
     onExpandedRowsChange?.(keys);
   });
 
-  const expandAllNode = React.useMemo(
-    () =>
-      showExpandAll && expandableType
-        ? React.createElement(customizeExpandIcon || DefaultExpandIcon, {
-            type: 'all',
-            prefixCls: props.prefixCls,
-            expanded: allExpanded,
-            expandable: expandableKeys.length > 0,
-            onClick: onTriggerExpandAll,
-          })
-        : undefined,
-    [
-      allExpanded,
-      customizeExpandIcon,
-      expandableKeys.length,
-      expandableType,
-      onTriggerExpandAll,
-      props.prefixCls,
-      showExpandAll,
-    ],
-  );
+  // For compatibility with antd, create a fresh element when the header renders.
+  // Its useEvent wrapper keeps ExpandIcon stable across locale and icon changes.
+  const renderExpandAll = React.useCallback(() => {
+    const MergedExpandIcon = customizeExpandIcon || DefaultExpandIcon;
+
+    return (
+      <MergedExpandIcon
+        type="all"
+        prefixCls={props.prefixCls}
+        expanded={allExpanded}
+        expandable={expandableKeys.length > 0}
+        onClick={onTriggerExpandAll}
+      />
+    );
+  }, [
+    allExpanded,
+    customizeExpandIcon,
+    expandableKeys.length,
+    onTriggerExpandAll,
+    props.prefixCls,
+  ]);
 
   // Warning if use `expandedRowRender` and nest children in the same time
   if (
@@ -210,6 +210,6 @@ export default function useExpand<RecordType>(
     mergedExpandIcon,
     mergedChildrenColumnName,
     onTriggerExpand,
-    expandAllNode,
+    showExpandAll && expandableType ? renderExpandAll : undefined,
   ];
 }
