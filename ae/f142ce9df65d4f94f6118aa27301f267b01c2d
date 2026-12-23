@@ -1,0 +1,22 @@
+tests/ExpandRow.spec.jsx
+  s_5efac1cc18865d::t_f1dbf0b8a22bcc 1199-1250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "aef142ce9df65d4f94f6118aa27301f267b01c2d",
+  "prompts": {},
+  "sessions": {
+    "s_5efac1cc18865d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29c78-60fe-71c2-ab4e-8bcd7da10f71",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "二货机器人 <smith3816@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_f1dbf0b8a22bcc": 40
+  }
+}
