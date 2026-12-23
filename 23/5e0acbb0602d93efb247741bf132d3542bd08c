@@ -1,0 +1,30 @@
+src/hooks/useExpand.tsx
+  s_5efac1cc18865d::t_678e3f111b4e12 1-215
+src/Header/HeaderRow.tsx
+  s_5efac1cc18865d::t_8e17201de56ef9 40,43,69,80
+src/Table.tsx
+  s_5efac1cc18865d::t_63e042be49cb6f 319,337,920,979
+src/context/TableContext.tsx
+  s_5efac1cc18865d::t_33041d1176c2e2 60
+src/hooks/useColumns/index.tsx
+  s_5efac1cc18865d::t_7d0f25ba81e52d 106,126,196,256
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "235e0acbb0602d93efb247741bf132d3542bd08c",
+  "prompts": {},
+  "sessions": {
+    "s_5efac1cc18865d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29c78-60fe-71c2-ab4e-8bcd7da10f71",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "二货机器人 <smith3816@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_678e3f111b4e12": 67
+  }
+}
