@@ -75,7 +75,6 @@ export interface CellType<RecordType> {
 
   /** Only used for table header */
   hasSubColumns?: boolean;
-  leafColumnIndex?: number;
   colStart?: number;
   colEnd?: number;
 }

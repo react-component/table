@@ -54,17 +54,32 @@ const HeaderRow = <RecordType extends any>(props: RowProps<RecordType>) => {
 
   // =============================== Expand ===============================
   const expandColumnIndex = expandIconColumnIndex || 0;
+  let colOffset = 0;
 
   // =============================== Render ===============================
   return (
     <RowComponent {...rowProps} className={classNames.row} style={styles.row}>
       {cells.map((cell: CellType<RecordType>, cellIndex) => {
-        const { column, colStart, colEnd, colSpan, leafColumnIndex } = cell;
+        const { column, colStart, colEnd, colSpan = 1, hasSubColumns } = cell;
         const fixedInfo = getCellFixedInfo(colStart, colEnd, flattenColumns, stickyOffsets);
 
-        const additionalProps: React.HTMLAttributes<HTMLElement> =
+        const additionalProps: React.ThHTMLAttributes<HTMLElement> =
           column?.onHeaderCell?.(column) || {};
-        const appendNode = leafColumnIndex === expandColumnIndex ? expandAllNode : null;
+        let appendNode: React.ReactNode;
+        if (expandAllNode) {
+          // onHeaderCell can change the span and shift subsequent cells in this row.
+          const mergedColSpan = additionalProps.colSpan ?? colSpan;
+          const mergedColStart = colStart + colOffset;
+          colOffset += mergedColSpan - colSpan;
+
+          if (
+            !hasSubColumns &&
+            mergedColStart <= expandColumnIndex &&
+            expandColumnIndex < mergedColStart + mergedColSpan
+          ) {
+            appendNode = expandAllNode;
+          }
+        }
 
         return (
           <Cell

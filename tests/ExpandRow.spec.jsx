@@ -1261,6 +1261,34 @@ describe('Table.Expand', () => {
         expect(getHeaderCells(container)[1].querySelector('.expand-all-icon')).toBeTruthy();
       });
 
+      it('expands all levels from a merged leaf header after a standalone column', () => {
+        const { container } = render(
+          createTable({
+            data: nestData,
+            columns: [
+              { title: 'Address', dataIndex: 'address', key: 'address' },
+              {
+                title: 'Group',
+                key: 'group',
+                children: [
+                  { ...sampleColumns[0], onHeaderCell: () => ({ colSpan: 0 }) },
+                  { ...sampleColumns[1], onHeaderCell: () => ({ colSpan: 2 }) },
+                ],
+              },
+            ],
+            expandable: { showExpandAll: true, expandIconColumnIndex: 1 },
+          }),
+        );
+
+        const icons = container.querySelectorAll('thead .rc-table-row-expand-icon');
+        expect(icons).toHaveLength(1);
+        expect(icons[0].closest('th')).toHaveTextContent('Age');
+        fireEvent.click(icons[0]);
+        expect(container.querySelectorAll('tbody tr')).toHaveLength(5);
+        fireEvent.click(icons[0]);
+        expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+      });
+
       it('renders a single expand all icon with fixed header', () => {
         const { container } = render(
           createTable({
