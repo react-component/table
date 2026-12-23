@@ -1196,6 +1196,58 @@ describe('Table.Expand', () => {
         expect(headerCell.parentElement).toBe(container.querySelectorAll('thead tr')[1]);
       });
 
+      describe('renders the expand all icon in the header which spans the icon column', () => {
+        const mergedColumns = (userColumn, hiddenColumn, userFirst) => {
+          const columns = [
+            { title: 'User', dataIndex: 'name', key: 'name', ...userColumn },
+            { title: 'Hidden', dataIndex: 'age', key: 'age', ...hiddenColumn },
+          ];
+
+          return [
+            ...(userFirst ? columns : columns.reverse()),
+            { title: 'Address', dataIndex: 'address', key: 'address' },
+          ];
+        };
+
+        it.each([
+          ['colSpan', 1, mergedColumns({ colSpan: 2 }, { colSpan: 0 }, true)],
+          ['colSpan of the next column', 0, mergedColumns({ colSpan: 2 }, { colSpan: 0 }, false)],
+          [
+            'onHeaderCell',
+            1,
+            mergedColumns(
+              { onHeaderCell: () => ({ colSpan: 2 }) },
+              { onHeaderCell: () => ({ colSpan: 0 }) },
+              true,
+            ),
+          ],
+          [
+            'onHeaderCell of the next column',
+            0,
+            mergedColumns(
+              { onHeaderCell: () => ({ colSpan: 2 }) },
+              { onHeaderCell: () => ({ colSpan: 0 }) },
+              false,
+            ),
+          ],
+        ])('merged by %s', (_, expandIconColumnIndex, columns) => {
+          const { container } = render(
+            createTable({
+              data: nestData,
+              columns,
+              components: { ExpandIcon },
+              expandable: { showExpandAll: true, expandIconColumnIndex },
+            }),
+          );
+
+          const [userCell, addressCell] = getHeaderCells(container);
+          expect(getHeaderCells(container)).toHaveLength(2);
+          expect(userCell).toHaveTextContent('User');
+          expect(userCell.querySelector('.expand-all-icon')).toBeTruthy();
+          expect(addressCell.querySelector('.expand-all-icon')).toBeFalsy();
+        });
+      });
+
       it('renders the expand all icon after a column with an undefined colSpan', () => {
         const { container } = render(
           createTable({
