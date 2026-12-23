@@ -1,0 +1,24 @@
+src/Table.tsx
+  s_5efac1cc18865d::t_009e4aafc33141 920
+src/Header/HeaderRow.tsx
+  s_5efac1cc18865d::t_009e4aafc33141 40-44,67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "3611b165b2362e933c39fdeb7cfbb61a37b5ece2",
+  "prompts": {},
+  "sessions": {
+    "s_5efac1cc18865d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29c78-60fe-71c2-ab4e-8bcd7da10f71",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "二货机器人 <smith3816@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_009e4aafc33141": 35
+  }
+}
