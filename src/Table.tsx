@@ -917,7 +917,7 @@ const Table = <RecordType extends DefaultRecordType>(
       expandedRowOffset: expandableConfig.expandedRowOffset,
       onTriggerExpand,
       expandIconColumnIndex: expandableConfig.expandIconColumnIndex,
-      expandAllNode,
+      expandAllNode: expandableType === 'nest' ? expandAllNode : undefined,
       indentSize: expandableConfig.indentSize,
       allColumnsFixedLeft: flattenColumns.every(col => col.fixed === 'start'),
       emptyNode,
