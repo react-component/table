@@ -92,14 +92,21 @@ export function findAllChildrenKeys<RecordType>(
   data: readonly RecordType[],
   getRowKey: GetRowKey<RecordType>,
   childrenColumnName: string,
+  expandableOnly = false,
 ): Key[] {
   const keys: Key[] = [];
 
   function dig(list: readonly RecordType[]) {
-    (list || []).forEach((item, index) => {
-      keys.push(getRowKey(item, index));
+    list.forEach((item, index) => {
+      const children = item?.[childrenColumnName];
 
-      dig((item as any)[childrenColumnName]);
+      if (!expandableOnly || children) {
+        keys.push(getRowKey(item, index));
+      }
+
+      if (Array.isArray(children)) {
+        dig(children);
+      }
     });
   }
 

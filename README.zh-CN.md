@@ -90,7 +90,7 @@ npm start
 | expandable.expandIcon | props => ReactNode |  | 已废弃。请使用 `components.ExpandIcon`；此配置仅作为行展开图标的后备方案保留 |
 | expandable.indentSize | Number | 15 | 每一级 `data[i].children` 的缩进尺寸，建议配合指定的 `column.width` 使用 |
 | expandable.rowExpandable | (record) => boolean |  | 配置行支持可扩展 |
-| expandable.showExpandAll | Boolean | false | 使用 `expandedRowRender` 时在展开列的表头中显示全部展开图标 |
+| expandable.showExpandAll | Boolean | false | 在表头中显示全部展开图标。使用 `expandedRowRender` 时位于展开列；使用嵌套数据时位于行展开图标所在的列，并作用于所有层级 |
 | expandable.onExpand | Function(expanded, record) |  | 单击展开图标时调用的函数 |
 | expandable.onExpandAll | Function(expanded) |  | 单击全部展开图标时调用的函数 |
 | expandable.onExpandedRowsChange | Function(expandedRows) |  | 扩展行更改时调用的函数 |

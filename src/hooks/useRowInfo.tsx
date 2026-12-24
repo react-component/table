@@ -79,7 +79,7 @@ export default function useRowInfo<RecordType>(
 
   const expanded = expandedKeys && expandedKeys.has(rowKey);
 
-  const hasNestChildren = childrenColumnName && record && record[childrenColumnName];
+  const hasNestChildren = !!record?.[childrenColumnName];
 
   const onInternalTriggerExpand = useEvent(onTriggerExpand);
 

@@ -37,7 +37,11 @@ const HeaderRow = <RecordType extends any>(props: RowProps<RecordType>) => {
     classNames,
     styles,
   } = props;
-  const { prefixCls } = useContext(TableContext, ['prefixCls']);
+  const { prefixCls, expandIconColumnIndex, renderExpandAll } = useContext(TableContext, [
+    'prefixCls',
+    'expandIconColumnIndex',
+    'renderExpandAll',
+  ]);
   let rowProps: React.HTMLAttributes<HTMLElement>;
   if (onHeaderRow) {
     rowProps = onHeaderRow(
@@ -48,13 +52,34 @@ const HeaderRow = <RecordType extends any>(props: RowProps<RecordType>) => {
 
   const columnsKey = getColumnsKey(cells.map(cell => cell.column));
 
+  // =============================== Expand ===============================
+  const expandColumnIndex = expandIconColumnIndex || 0;
+  let colOffset = 0;
+
+  // =============================== Render ===============================
   return (
     <RowComponent {...rowProps} className={classNames.row} style={styles.row}>
       {cells.map((cell: CellType<RecordType>, cellIndex) => {
-        const { column, colStart, colEnd, colSpan } = cell;
+        const { column, colStart, colEnd, colSpan = 1, hasSubColumns } = cell;
         const fixedInfo = getCellFixedInfo(colStart, colEnd, flattenColumns, stickyOffsets);
 
-        const additionalProps: React.HTMLAttributes<HTMLElement> = column?.onHeaderCell?.(column) || {};
+        const additionalProps: React.ThHTMLAttributes<HTMLElement> =
+          column?.onHeaderCell?.(column) || {};
+        let appendNode: React.ReactNode;
+        if (renderExpandAll) {
+          // onHeaderCell can change the span and shift subsequent cells in this row.
+          const mergedColSpan = additionalProps.colSpan ?? colSpan;
+          const mergedColStart = colStart + colOffset;
+          colOffset += mergedColSpan - colSpan;
+
+          if (
+            !hasSubColumns &&
+            mergedColStart <= expandColumnIndex &&
+            expandColumnIndex < mergedColStart + mergedColSpan
+          ) {
+            appendNode = renderExpandAll();
+          }
+        }
 
         return (
           <Cell
@@ -67,6 +92,7 @@ const HeaderRow = <RecordType extends any>(props: RowProps<RecordType>) => {
             key={columnsKey[cellIndex]}
             {...fixedInfo}
             additionalProps={additionalProps}
+            appendNode={appendNode}
             rowType="header"
           />
         );
