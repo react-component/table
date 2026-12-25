@@ -1,12 +1,12 @@
 import * as React from 'react';
 import type { ColumnsType } from '../../interface';
 
-function parseColWidth(totalWidth: number, width: string | number = '') {
+function parseColWidth(totalWidth: number, width?: string | number | null) {
   if (typeof width === 'number') {
     return width;
   }
 
-  if (width.endsWith('%')) {
+  if (typeof width === 'string' && width.endsWith('%')) {
     return (totalWidth * parseFloat(width)) / 100;
   }
   return null;

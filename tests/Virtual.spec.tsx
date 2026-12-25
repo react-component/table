@@ -654,6 +654,19 @@ describe('Table.Virtual', () => {
       });
     });
 
+    it('shares remaining space between null and omitted widths', async () => {
+      const container = await prepareTable([
+        { dataIndex: 'name', width: '50%' },
+        { dataIndex: 'age', width: null },
+        { dataIndex: 'address' },
+      ]);
+
+      const columns = container.querySelectorAll('col');
+      expect(columns[0]).toHaveStyle({ width: '50px' });
+      expect(columns[1]).toHaveStyle({ width: '125px' });
+      expect(columns[2]).toHaveStyle({ width: '125px' });
+    });
+
     it('stretch', async () => {
       const container = await prepareTable([
         {
