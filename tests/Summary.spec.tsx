@@ -107,6 +107,26 @@ describe('Table.Summary', () => {
         />,
       );
 
+    it.each([
+      ['top', ['Light', 'Lucy', 'Jack']],
+      ['bottom', ['Lucy', 'Jack', 'Light']],
+    ] as const)('places a %s summary without vertical scrolling', (fixed, expected) => {
+      const { container } = render(
+        createTable({
+          summary: () => (
+            <Table.Summary fixed={fixed}>
+              <Table.Summary.Row>
+                <Table.Summary.Cell index={0}>Light</Table.Summary.Cell>
+              </Table.Summary.Row>
+            </Table.Summary>
+          ),
+        }),
+      );
+
+      const table = container.querySelector('table')!;
+      expect(Array.from(table.rows, row => row.textContent)).toEqual(['Name', ...expected]);
+    });
+
     it('fixed', () => {
       const { container } = getSummaryTable(false);
 

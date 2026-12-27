@@ -158,7 +158,7 @@ tblRef.current?.scrollTo({ key: 'rowKey', align: 'start' });
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | key | String |  | 本摘要的关键 |
-| fixed | boolean \| 'top' \| 'bottom' | - | `true` 修复了表格底部的汇总行。 `top` 将汇总行固定在表格顶部，而 `bottom` 将其固定在底部。 `undefined` 或 `false` 使摘要行可随表格一起滚动。 |
+| fixed | boolean \| 'top' \| 'bottom' | - | `true` 将汇总行固定在表格底部。即使未设置 `scroll.y` 或 `sticky`，`top` 也会将汇总行放在数据行之前，而 `bottom` 将其固定在底部。 `undefined` 或 `false` 使摘要行可随表格一起滚动。 |
 
 ### Table.Summary.Row
 

@@ -411,10 +411,9 @@ const Table = <RecordType extends DefaultRecordType>(
   const { isSticky, offsetHeader, offsetSummary, offsetScroll, stickyClassName, container } =
     useSticky(sticky, prefixCls);
 
-  // Footer (Fix footer must fixed header)
+  // Summary placement also applies when the header and body share one table.
   const summaryNode = React.useMemo(() => summary?.(mergedData), [summary, mergedData]);
   const fixFooter =
-    (fixHeader || isSticky) &&
     React.isValidElement(summaryNode) &&
     summaryNode.type === Summary &&
     (summaryNode.props as SummaryProps).fixed;
@@ -798,6 +797,17 @@ const Table = <RecordType extends DefaultRecordType>(
     );
   } else {
     // >>>>>> Unique table
+    const summaryAtTop = fixFooter === 'top';
+    const inlineSummary = isReactRenderable(summaryNode) && (
+      <Footer
+        as={summaryAtTop ? 'tbody' : 'tfoot'}
+        stickyOffsets={stickyOffsets}
+        flattenColumns={flattenColumns}
+      >
+        {summaryNode}
+      </Footer>
+    );
+
     groupTableNode = (
       <div
         style={{ ...scrollXStyle, ...scrollYStyle, ...styles?.content }}
@@ -812,12 +822,9 @@ const Table = <RecordType extends DefaultRecordType>(
           {captionElement}
           {bodyColGroup}
           {showHeader !== false && <Header {...headerProps} {...columnContext} />}
+          {summaryAtTop && inlineSummary}
           {bodyTable}
-          {isReactRenderable(summaryNode) && (
-            <Footer stickyOffsets={stickyOffsets} flattenColumns={flattenColumns}>
-              {summaryNode}
-            </Footer>
-          )}
+          {!summaryAtTop && inlineSummary}
         </TableComponent>
       </div>
     );
