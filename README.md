@@ -158,7 +158,7 @@ tblRef.current?.scrollTo({ key: 'rowKey', align: 'start' });
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
 | key | String |  | key of this summary |
-| fixed | boolean \| 'top' \| 'bottom' | - | `true` fixes the summary row at the bottom of the table. `top` fixes the summary row at the top of the table, while `bottom` fixes it at the bottom. `undefined` or `false` makes the summary row scrollable along with the table. |
+| fixed | boolean \| 'top' \| 'bottom' | - | `true` fixes the summary row at the bottom of the table. `top` places the summary before the data rows, even without `scroll.y` or `sticky`, while `bottom` fixes it at the bottom. `undefined` or `false` makes the summary row scrollable along with the table. |
 
 ### Table.Summary.Row
 

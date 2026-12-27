@@ -9,6 +9,8 @@ import SummaryContext from './SummaryContext';
 type FlattenColumns<RecordType> = readonly (ColumnType<RecordType> & { scrollbar?: boolean })[];
 
 export interface FooterProps<RecordType> {
+  /** A top summary uses a separate row group because browsers lay out tfoot last. */
+  as?: 'tbody' | 'tfoot';
   children: React.ReactNode;
   stickyOffsets: StickyOffsets;
   flattenColumns: FlattenColumns<RecordType>;
@@ -19,7 +21,7 @@ const Footer = <RecordType,>(props: FooterProps<RecordType>) => {
     devRenderTimes(props);
   }
 
-  const { children, stickyOffsets, flattenColumns } = props;
+  const { as: Component = 'tfoot', children, stickyOffsets, flattenColumns } = props;
 
   const prefixCls = useContext(TableContext, 'prefixCls');
 
@@ -37,7 +39,7 @@ const Footer = <RecordType,>(props: FooterProps<RecordType>) => {
 
   return (
     <SummaryContext.Provider value={summaryContext}>
-      <tfoot className={`${prefixCls}-summary`}>{children}</tfoot>
+      <Component className={`${prefixCls}-summary`}>{children}</Component>
     </SummaryContext.Provider>
   );
 };
