@@ -126,6 +126,44 @@ describe('Table.Virtual', () => {
     expect(container.querySelector('.rc-table-tbody-virtual')).toBeTruthy();
   });
 
+  it('passes the record index to rowKey for virtual list identity', () => {
+    const rowKey = vi.fn((_, index) => `row-${index}`);
+    const { container } = getTable({
+      rowKey,
+      data: [{ name: 'first' }, { name: 'second' }],
+    });
+
+    expect(rowKey.mock.calls.every(([, index]) => index !== undefined)).toBe(true);
+    expect(
+      Array.from(container.querySelectorAll('.rc-table-row'), row =>
+        row.getAttribute('data-row-key'),
+      ),
+    ).toEqual(['row-0', 'row-1']);
+  });
+
+  it('keeps tree row keys consistent with the source record indexes', () => {
+    const { container } = getTable({
+      rowKey: (record, index) => record.id ?? `row-${index}`,
+      data: [{ id: 'parent', name: 'parent', children: [{ name: 'child' }] }, { name: 'sibling' }],
+      expandable: { defaultExpandedRowKeys: ['parent'] },
+      columns: [
+        {
+          dataIndex: 'name',
+          onCell: (_, index) => ({ rowSpan: index === 1 ? 2 : index === 2 ? 0 : 1 }),
+        },
+      ],
+    });
+
+    expect(
+      Array.from(container.querySelectorAll('.rc-table-row:not(.rc-table-row-extra)'), row =>
+        row.getAttribute('data-row-key'),
+      ),
+    ).toEqual(['parent', 'row-0', 'row-1']);
+    expect(container.querySelector('.rc-table-row-extra')?.getAttribute('data-row-key')).toBe(
+      'row-0',
+    );
+  });
+
   it('warning for scroll props is not a number', () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 

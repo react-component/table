@@ -200,7 +200,7 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
     const nodes = spanLines.map<React.ReactElement<any>>(index => {
       const item = flattenData[index];
 
-      const rowKey = getRowKey(item.record, index);
+      const { rowKey } = item;
 
       const getHeight = (rowSpan: number) => {
         const endItemIndex = index + rowSpan - 1;
@@ -211,12 +211,12 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
           const safeEndIndex = Math.min(endItemIndex, flattenData.length - 1);
           const safeEndItem = flattenData[safeEndIndex];
 
-          const endItemKey = getRowKey(safeEndItem.record, safeEndIndex);
+          const endItemKey = safeEndItem.rowKey;
           const sizeInfo = getSize(rowKey, endItemKey);
           return sizeInfo.bottom - sizeInfo.top;
         }
 
-        const endItemKey = getRowKey(endItem.record, endItemIndex);
+        const endItemKey = endItem.rowKey;
 
         const sizeInfo = getSize(rowKey, endItemKey);
         return sizeInfo.bottom - sizeInfo.top;
@@ -272,7 +272,7 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
         height={scrollY}
         itemHeight={listItemHeight || 24}
         data={flattenData}
-        itemKey={item => getRowKey(item.record)}
+        itemKey="rowKey"
         component={wrapperComponent}
         scrollWidth={scrollX as number}
         direction={direction}
@@ -286,7 +286,7 @@ const Grid = React.forwardRef<GridRef, GridProps>((props, ref) => {
         extraRender={extraRender}
       >
         {(item, index, itemProps) => {
-          const rowKey = getRowKey(item.record, index);
+          const { rowKey } = item;
           return <BodyLine data={item} rowKey={rowKey} index={index} style={itemProps.style} />;
         }}
       </VirtualList>
