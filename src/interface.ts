@@ -36,6 +36,8 @@ export type ScrollConfig = {
   key?: Key;
   /** The absolute scroll position from top */
   top?: number;
+  /** The absolute horizontal scroll position */
+  left?: number;
   /**
    * Additional offset in pixels to apply to the scroll position.
    * Only effective when using `key` or `index` mode.

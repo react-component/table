@@ -184,7 +184,12 @@ const FixedHolder = React.forwardRef<HTMLDivElement, FixedHeaderProps<any>>((pro
           tableLayout,
           minWidth: '100%',
           // https://github.com/ant-design/ant-design/issues/54894
-          width: scrollX,
+          // With scrollbar placeholder column, header table width is scrollX + combinationScrollBarSize
+          // so maxScrollLeft matches the body (content scrollX, viewport reduced by vertical scrollbar).
+          width:
+            typeof scrollX === 'number' && combinationScrollBarSize
+              ? scrollX + combinationScrollBarSize
+              : scrollX,
         }}
       >
         {isColGroupEmpty ? (

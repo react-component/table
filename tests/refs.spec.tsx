@@ -51,6 +51,18 @@ describe('Table.Ref', () => {
 
     expect(scrollParam.top).toEqual(903);
 
+    // Scroll left (preserve current top when only left is set)
+    ref.current.scrollTo({
+      left: 120,
+    });
+    expect(scrollParam.left).toEqual(120);
+
+    ref.current.scrollTo({
+      top: 40,
+      left: 80,
+    });
+    expect(scrollParam).toEqual({ top: 40, left: 80 });
+
     // Scroll index
     ref.current.scrollTo({
       index: 0,
