@@ -1,6 +1,6 @@
 import { useContext } from '@rc-component/context';
 import { clsx } from 'clsx';
-import { getDOM, getScrollBarSize, raf } from '@rc-component/util';
+import { getDOM, getScrollBarSize, raf, useEvent } from '@rc-component/util';
 import * as React from 'react';
 import TableContext from './context/TableContext';
 import { useLayoutState } from './hooks/useFrame';
@@ -85,7 +85,7 @@ const StickyScrollBar: React.ForwardRefRenderFunction<unknown, StickyScrollBarPr
     }
   };
 
-  const checkScrollBarVisible = () => {
+  const checkScrollBarVisible = useEvent(() => {
     raf.cancel(rafRef.current);
 
     rafRef.current = raf(() => {
@@ -94,27 +94,17 @@ const StickyScrollBar: React.ForwardRefRenderFunction<unknown, StickyScrollBarPr
       }
       const tableOffsetTop = getOffset(scrollBodyRef.current).top;
       const tableBottomOffset = tableOffsetTop + scrollBodyRef.current.offsetHeight;
-      const currentClientOffset =
+      const containerBottom =
         container === window
           ? document.documentElement.scrollTop + window.innerHeight
           : getOffset(container).top + (container as HTMLElement).clientHeight;
+      const visibleBottom = containerBottom - offsetScroll;
 
-      if (
-        tableBottomOffset - getScrollBarSize() <= currentClientOffset ||
-        tableOffsetTop >= currentClientOffset - offsetScroll
-      ) {
-        setScrollState(state => ({
-          ...state,
-          isHiddenScrollBar: true,
-        }));
-      } else {
-        setScrollState(state => ({
-          ...state,
-          isHiddenScrollBar: false,
-        }));
-      }
+      const isHiddenScrollBar =
+        tableBottomOffset - getScrollBarSize() <= visibleBottom || tableOffsetTop >= visibleBottom;
+      setScrollState(state => ({ ...state, isHiddenScrollBar }));
     });
-  };
+  });
 
   const setScrollLeft = (left: number) => {
     setScrollState(state => {
@@ -133,12 +123,15 @@ const StickyScrollBar: React.ForwardRefRenderFunction<unknown, StickyScrollBarPr
   React.useEffect(() => {
     document.body.addEventListener(MOUSEUP_EVENT, onMouseUp, false);
     document.body.addEventListener(MOUSEMOVE_EVENT, onMouseMove, false);
-    checkScrollBarVisible();
     return () => {
       document.body.removeEventListener(MOUSEUP_EVENT, onMouseUp);
       document.body.removeEventListener(MOUSEMOVE_EVENT, onMouseMove);
     };
   }, [scrollBarWidth, isActive]);
+
+  React.useEffect(() => {
+    checkScrollBarVisible();
+  }, [checkScrollBarVisible, container, offsetScroll, scrollBarWidth, isActive]);
 
   // Loop for scroll event check
   React.useEffect(() => {
@@ -164,7 +157,7 @@ const StickyScrollBar: React.ForwardRefRenderFunction<unknown, StickyScrollBarPr
         container.removeEventListener(SCROLL_EVENT, checkScrollBarVisible);
       };
     }
-  }, [container]);
+  }, [container, scrollBodyRef, checkScrollBarVisible]);
 
   React.useEffect(() => {
     if (!scrollState.isHiddenScrollBar) {
