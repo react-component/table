@@ -4,20 +4,19 @@ import { INTERNAL_HOOKS } from '../constant';
 import type {
   ExpandableConfig,
   ExpandableType,
-  ExpandIconProps,
   GetRowKey,
   Key,
   RenderExpandIcon,
   TriggerEventHandler,
 } from '../interface';
 import type { TableProps } from '../Table';
-import { findAllChildrenKeys, renderExpandIcon, renderRowExpandIcon } from '../utils/expandUtil';
+import {
+  DefaultExpandIcon,
+  findAllChildrenKeys,
+  renderExpandIcon,
+  renderRowExpandIcon,
+} from '../utils/expandUtil';
 import { getExpandableProps } from '../utils/legacyUtil';
-
-type ExpandAllInfo<RecordType> = Pick<
-  ExpandIconProps<RecordType>,
-  'expanded' | 'expandable' | 'onClick'
->;
 
 export default function useExpand<RecordType>(
   props: TableProps<RecordType>,
@@ -30,7 +29,7 @@ export default function useExpand<RecordType>(
   expandIcon: RenderExpandIcon<RecordType>,
   childrenColumnName: string,
   onTriggerExpand: TriggerEventHandler<RecordType>,
-  expandAllInfo: ExpandAllInfo<RecordType> | undefined,
+  renderExpandAll: (() => React.ReactNode) | undefined,
 ] {
   const expandableConfig = getExpandableProps(props);
 
@@ -83,18 +82,56 @@ export default function useExpand<RecordType>(
     }
     /* eslint-enable */
     return false;
-  }, [!!expandedRowRender, mergedData]);
+  }, [!!expandedRowRender, mergedData, mergedChildrenColumnName]);
+
+  const nestRowExpandable = expandableType === 'nest' ? rowExpandable : undefined;
+  const expandableKeys = React.useMemo<Key[]>(() => {
+    if (!showExpandAll || !expandableType) {
+      return [];
+    }
+
+    // Nested rows are expandable at every level, like `defaultExpandAllRows`
+    if (expandableType === 'nest') {
+      return findAllChildrenKeys(
+        mergedData,
+        getRowKey,
+        mergedChildrenColumnName,
+        true,
+        nestRowExpandable,
+      );
+    }
+
+    return mergedData.reduce<Key[]>((keys, record, index) => {
+      if (!rowExpandable || rowExpandable(record)) {
+        keys.push(getRowKey(record, index));
+      }
+      return keys;
+    }, []);
+    // Keep the row mode cache for unstable inline callbacks. Tree predicates can prune whole branches.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    expandableType,
+    getRowKey,
+    mergedChildrenColumnName,
+    mergedData,
+    showExpandAll,
+    nestRowExpandable,
+  ]);
 
   const [innerExpandedKeys, setInnerExpandedKeys] = React.useState(() => {
     if (defaultExpandedRowKeys) {
       return defaultExpandedRowKeys;
     }
     if (defaultExpandAllRows) {
-      return findAllChildrenKeys<RecordType>(
+      if (expandableType === 'nest' && showExpandAll) {
+        return expandableKeys;
+      }
+      return findAllChildrenKeys(
         mergedData,
         getRowKey,
         mergedChildrenColumnName,
-        rowExpandable,
+        expandableType === 'nest',
+        nestRowExpandable,
       );
     }
     return [];
@@ -104,28 +141,9 @@ export default function useExpand<RecordType>(
     [expandedRowKeys, innerExpandedKeys],
   );
 
-  const expandableRows = React.useMemo(() => {
-    if (!showExpandAll || expandableType !== 'row') {
-      return [];
-    }
-
-    return mergedData.reduce<{ key: Key; record: RecordType }[]>((rows, record, index) => {
-      if (!rowExpandable || rowExpandable(record)) {
-        rows.push({
-          key: getRowKey(record, index),
-          record,
-        });
-      }
-      return rows;
-    }, []);
-    // `rowExpandable` is intentionally omitted because it is commonly an unstable inline function.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expandableType, getRowKey, mergedData, showExpandAll]);
-
   const allExpanded = React.useMemo(
-    () =>
-      expandableRows.length > 0 && expandableRows.every(({ key }) => mergedExpandedKeys.has(key)),
-    [expandableRows, mergedExpandedKeys],
+    () => expandableKeys.length > 0 && expandableKeys.every(key => mergedExpandedKeys.has(key)),
+    [expandableKeys, mergedExpandedKeys],
   );
 
   const onTriggerExpand: TriggerEventHandler<RecordType> = React.useCallback(
@@ -154,14 +172,14 @@ export default function useExpand<RecordType>(
 
   const onTriggerExpandAll: React.MouseEventHandler<HTMLElement> = useEvent(event => {
     event.stopPropagation();
-    if (!expandableRows.length) {
+    if (!expandableKeys.length) {
       return;
     }
 
     const nextExpanded = !allExpanded;
     const nextExpandedKeys = new Set(mergedExpandedKeys);
 
-    expandableRows.forEach(({ key }) => {
+    expandableKeys.forEach(key => {
       if (nextExpanded) {
         nextExpandedKeys.add(key);
       } else {
@@ -175,17 +193,27 @@ export default function useExpand<RecordType>(
     onExpandedRowsChange?.(keys);
   });
 
-  const expandAllInfo = React.useMemo<ExpandAllInfo<RecordType> | undefined>(
-    () =>
-      showExpandAll && expandableType === 'row'
-        ? {
-            expanded: allExpanded,
-            expandable: expandableRows.length > 0,
-            onClick: onTriggerExpandAll,
-          }
-        : undefined,
-    [allExpanded, expandableRows.length, expandableType, onTriggerExpandAll, showExpandAll],
-  );
+  // For compatibility with antd, create a fresh element when the header renders.
+  // Its useEvent wrapper keeps ExpandIcon stable across locale and icon changes.
+  const renderExpandAll = React.useCallback(() => {
+    const MergedExpandIcon = customizeExpandIcon || DefaultExpandIcon;
+
+    return (
+      <MergedExpandIcon
+        type="all"
+        prefixCls={props.prefixCls}
+        expanded={allExpanded}
+        expandable={expandableKeys.length > 0}
+        onClick={onTriggerExpandAll}
+      />
+    );
+  }, [
+    allExpanded,
+    customizeExpandIcon,
+    expandableKeys.length,
+    onTriggerExpandAll,
+    props.prefixCls,
+  ]);
 
   // Warning if use `expandedRowRender` and nest children in the same time
   if (
@@ -205,6 +233,6 @@ export default function useExpand<RecordType>(
     mergedExpandIcon,
     mergedChildrenColumnName,
     onTriggerExpand,
-    expandAllInfo,
+    showExpandAll && expandableType ? renderExpandAll : undefined,
   ];
 }

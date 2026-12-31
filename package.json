@@ -1,6 +1,6 @@
 {
   "name": "@rc-component/table",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "description": "📋 Data table component for React",
   "engines": {
     "node": ">=8.x"
@@ -52,14 +52,14 @@
   "dependencies": {
     "@rc-component/context": "^2.0.1",
     "@rc-component/resize-observer": "^1.0.0",
-    "@rc-component/util": "^1.11.1",
+    "@rc-component/util": "^1.13.0",
     "@rc-component/virtual-list": "^1.0.1",
     "clsx": "^2.1.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@eslint/compat": "^2.1.0",
-    "@rc-component/dropdown": "^1.0.2",
+    "@rc-component/dropdown": "^2.0.0",
     "@rc-component/father-plugin": "^2.2.0",
     "@rc-component/menu": "^1.4.1",
     "@rc-component/motion": "^1.3.2",

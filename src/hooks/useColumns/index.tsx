@@ -7,15 +7,12 @@ import type {
   ColumnType,
   Direction,
   ExpandColumnTitle,
-  ExpandIconComponent,
-  ExpandIconProps,
   FixedType,
   GetRowKey,
   Key,
   RenderExpandIcon,
   TriggerEventHandler,
 } from '../../interface';
-import { DefaultExpandIcon } from '../../utils/expandUtil';
 import { INTERNAL_COL_DEFINE } from '../../utils/legacyUtil';
 import useWidthColumns from './useWidthColumns';
 
@@ -106,8 +103,7 @@ function useColumns<RecordType>(
     getRowKey,
     onTriggerExpand,
     expandIcon,
-    ExpandIcon,
-    expandAllInfo,
+    renderExpandAll,
     rowExpandable,
     expandIconColumnIndex,
     expandedRowOffset = 0,
@@ -127,8 +123,7 @@ function useColumns<RecordType>(
     getRowKey: GetRowKey<RecordType>;
     onTriggerExpand: TriggerEventHandler<RecordType>;
     expandIcon: RenderExpandIcon<RecordType>;
-    ExpandIcon?: ExpandIconComponent<RecordType>;
-    expandAllInfo?: Pick<ExpandIconProps<RecordType>, 'expanded' | 'expandable' | 'onClick'>;
+    renderExpandAll?: () => React.ReactNode;
     rowExpandable?: (record: RecordType) => boolean;
     expandIconColumnIndex?: number;
     direction?: Direction;
@@ -198,10 +193,7 @@ function useColumns<RecordType>(
         fixedColumn = prevColumn ? prevColumn.fixed : null;
       }
 
-      const MergedExpandIcon = ExpandIcon || DefaultExpandIcon;
-      const expandAllNode = expandAllInfo ? (
-        <MergedExpandIcon type="all" prefixCls={prefixCls} {...expandAllInfo} />
-      ) : undefined;
+      const expandAllNode = renderExpandAll?.();
       const mergedColumnTitle =
         typeof columnTitle === 'function'
           ? columnTitle({ expandIcon: expandAllNode })
@@ -261,8 +253,7 @@ function useColumns<RecordType>(
     getRowKey,
     expandedKeys,
     expandIcon,
-    ExpandIcon,
-    expandAllInfo,
+    renderExpandAll,
     columnTitle,
     direction,
     expandedRowOffset,

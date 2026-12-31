@@ -88,23 +88,37 @@ export function renderRowExpandIcon<RecordType>(
   );
 }
 
+export function getExpandableChildren<RecordType>(
+  record: RecordType,
+  childrenColumnName: string,
+  rowExpandable?: (record: RecordType) => boolean,
+): readonly RecordType[] | undefined {
+  const children = record?.[childrenColumnName];
+  if (Array.isArray(children) && children.length && (!rowExpandable || rowExpandable(record))) {
+    return children;
+  }
+}
+
 export function findAllChildrenKeys<RecordType>(
   data: readonly RecordType[],
   getRowKey: GetRowKey<RecordType>,
   childrenColumnName: string,
+  expandableOnly = false,
   rowExpandable?: (record: RecordType) => boolean,
 ): Key[] {
   const keys: Key[] = [];
 
   function dig(list: readonly RecordType[]) {
-    (list || []).forEach((item, index) => {
-      if (rowExpandable && !rowExpandable(item)) {
-        return;
+    list.forEach((item, index) => {
+      const children = getExpandableChildren(item, childrenColumnName, rowExpandable);
+
+      if (!expandableOnly || children) {
+        keys.push(getRowKey(item, index));
       }
 
-      keys.push(getRowKey(item, index));
-
-      dig((item as any)[childrenColumnName]);
+      if (children) {
+        dig(children);
+      }
     });
   }
 

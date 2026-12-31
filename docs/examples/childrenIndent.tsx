@@ -128,9 +128,9 @@ function onExpand(expanded: boolean, record: RecordType) {
 
 const Demo = () => (
   <Table<RecordType>
-    defaultExpandAllRows
     columns={columns}
     data={data}
+    expandable={{ showExpandAll: true }}
     indentSize={30}
     onExpand={onExpand}
     onExpandedRowsChange={keys => console.log('Expanded Keys:', keys)}

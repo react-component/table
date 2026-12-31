@@ -1,5 +1,8 @@
+import { useContext } from '@rc-component/context';
 import * as React from 'react';
+import TableContext from '../context/TableContext';
 import type { GetRowKey, Key } from '../interface';
+import { getExpandableChildren } from '../utils/expandUtil';
 
 // recursion (flat tree structure)
 function fillRecords<T>(
@@ -21,19 +24,14 @@ function fillRecords<T>(
     rowKey: key,
   });
 
-  const expanded = expandedKeys?.has(key);
-
-  if (
-    record &&
-    (!rowExpandable || rowExpandable(record)) &&
-    Array.isArray(record[childrenColumnName]) &&
-    expanded
-  ) {
+  const children =
+    expandedKeys.has(key) && getExpandableChildren(record, childrenColumnName, rowExpandable);
+  if (children) {
     // expanded state, flat record
-    for (let i = 0; i < record[childrenColumnName].length; i += 1) {
+    for (let i = 0; i < children.length; i += 1) {
       fillRecords(
         list,
-        record[childrenColumnName][i],
+        children[i],
         indent + 1,
         childrenColumnName,
         expandedKeys,
@@ -68,8 +66,11 @@ export default function useFlattenRecords<T>(
   childrenColumnName: string,
   expandedKeys: Set<Key>,
   getRowKey: GetRowKey<T>,
-  rowExpandable?: (record: T) => boolean,
 ): FlattenData<T>[] {
+  const rowExpandable = useContext(TableContext, ctx =>
+    ctx?.expandableType === 'nest' && ctx.expandedKeys.size ? ctx.rowExpandable : undefined,
+  );
+
   const arr = React.useMemo<FlattenData<T>[]>(() => {
     if (expandedKeys?.size) {
       const list: FlattenData<T>[] = [];

@@ -1,6 +1,7 @@
 import { useContext } from '@rc-component/context';
 import type { TableContextProps } from '../context/TableContext';
 import TableContext from '../context/TableContext';
+import { getExpandableChildren } from '../utils/expandUtil';
 import { getColumnsKey } from '../utils/valueUtil';
 import { useEvent } from '@rc-component/util';
 import { clsx } from 'clsx';
@@ -75,16 +76,12 @@ export default function useRowInfo<RecordType>(
   const nestExpandable = expandableType === 'nest';
 
   const rowSupportExpand = expandableType === 'row' && (!rowExpandable || rowExpandable(record));
-  const rowSupportNestExpand = nestExpandable && (!rowExpandable || rowExpandable(record));
-
-  const expanded = expandedKeys && expandedKeys.has(rowKey);
-
-  const nestChildren = childrenColumnName && record && record[childrenColumnName];
   const hasNestChildren =
-    rowSupportNestExpand && Array.isArray(nestChildren) && nestChildren.length > 0;
+    nestExpandable && !!getExpandableChildren(record, childrenColumnName, rowExpandable);
   const mergedExpandable = rowSupportExpand || hasNestChildren;
+  const expanded = (!nestExpandable || hasNestChildren) && expandedKeys.has(rowKey);
 
-  const onInternalTriggerExpand = useEvent(onTriggerExpand);
+  const onInternalTriggerExpand = useEvent(mergedExpandable ? onTriggerExpand : undefined);
 
   // ========================= onRow ==========================
   const rowProps = onRow?.(record, recordIndex);
