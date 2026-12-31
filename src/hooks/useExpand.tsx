@@ -82,7 +82,7 @@ export default function useExpand<RecordType>(
     }
     /* eslint-enable */
     return false;
-  }, [!!expandedRowRender, mergedData]);
+  }, [!!expandedRowRender, mergedData, mergedChildrenColumnName]);
 
   const [innerExpandedKeys, setInnerExpandedKeys] = React.useState(() => {
     if (defaultExpandedRowKeys) {
