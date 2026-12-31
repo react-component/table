@@ -82,22 +82,9 @@ export default function useExpand<RecordType>(
     }
     /* eslint-enable */
     return false;
-  }, [!!expandedRowRender, mergedData]);
+  }, [!!expandedRowRender, mergedData, mergedChildrenColumnName]);
 
-  const [innerExpandedKeys, setInnerExpandedKeys] = React.useState(() => {
-    if (defaultExpandedRowKeys) {
-      return defaultExpandedRowKeys;
-    }
-    if (defaultExpandAllRows) {
-      return findAllChildrenKeys<RecordType>(mergedData, getRowKey, mergedChildrenColumnName);
-    }
-    return [];
-  });
-  const mergedExpandedKeys = React.useMemo(
-    () => new Set(expandedRowKeys || innerExpandedKeys || []),
-    [expandedRowKeys, innerExpandedKeys],
-  );
-
+  const nestRowExpandable = expandableType === 'nest' ? rowExpandable : undefined;
   const expandableKeys = React.useMemo<Key[]>(() => {
     if (!showExpandAll || !expandableType) {
       return [];
@@ -105,7 +92,13 @@ export default function useExpand<RecordType>(
 
     // Nested rows are expandable at every level, like `defaultExpandAllRows`
     if (expandableType === 'nest') {
-      return findAllChildrenKeys(mergedData, getRowKey, mergedChildrenColumnName, true);
+      return findAllChildrenKeys(
+        mergedData,
+        getRowKey,
+        mergedChildrenColumnName,
+        true,
+        nestRowExpandable,
+      );
     }
 
     return mergedData.reduce<Key[]>((keys, record, index) => {
@@ -114,9 +107,39 @@ export default function useExpand<RecordType>(
       }
       return keys;
     }, []);
-    // `rowExpandable` is intentionally omitted because it is commonly an unstable inline function.
+    // Keep the row mode cache for unstable inline callbacks. Tree predicates can prune whole branches.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expandableType, getRowKey, mergedChildrenColumnName, mergedData, showExpandAll]);
+  }, [
+    expandableType,
+    getRowKey,
+    mergedChildrenColumnName,
+    mergedData,
+    showExpandAll,
+    nestRowExpandable,
+  ]);
+
+  const [innerExpandedKeys, setInnerExpandedKeys] = React.useState(() => {
+    if (defaultExpandedRowKeys) {
+      return defaultExpandedRowKeys;
+    }
+    if (defaultExpandAllRows) {
+      if (expandableType === 'nest' && showExpandAll) {
+        return expandableKeys;
+      }
+      return findAllChildrenKeys(
+        mergedData,
+        getRowKey,
+        mergedChildrenColumnName,
+        expandableType === 'nest',
+        nestRowExpandable,
+      );
+    }
+    return [];
+  });
+  const mergedExpandedKeys = React.useMemo(
+    () => new Set(expandedRowKeys || innerExpandedKeys || []),
+    [expandedRowKeys, innerExpandedKeys],
+  );
 
   const allExpanded = React.useMemo(
     () => expandableKeys.length > 0 && expandableKeys.every(key => mergedExpandedKeys.has(key)),

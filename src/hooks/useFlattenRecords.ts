@@ -1,5 +1,8 @@
+import { useContext } from '@rc-component/context';
 import * as React from 'react';
+import TableContext from '../context/TableContext';
 import type { GetRowKey, Key } from '../interface';
+import { getExpandableChildren } from '../utils/expandUtil';
 
 // recursion (flat tree structure)
 function fillRecords<T>(
@@ -10,6 +13,7 @@ function fillRecords<T>(
   expandedKeys: Set<Key>,
   getRowKey: GetRowKey<T>,
   index: number,
+  rowExpandable?: (record: T) => boolean,
 ) {
   const key = getRowKey(record, index);
 
@@ -20,19 +24,20 @@ function fillRecords<T>(
     rowKey: key,
   });
 
-  const expanded = expandedKeys?.has(key);
-
-  if (record && Array.isArray(record[childrenColumnName]) && expanded) {
+  const children =
+    expandedKeys.has(key) && getExpandableChildren(record, childrenColumnName, rowExpandable);
+  if (children) {
     // expanded state, flat record
-    for (let i = 0; i < record[childrenColumnName].length; i += 1) {
+    for (let i = 0; i < children.length; i += 1) {
       fillRecords(
         list,
-        record[childrenColumnName][i],
+        children[i],
         indent + 1,
         childrenColumnName,
         expandedKeys,
         getRowKey,
         i,
+        rowExpandable,
       );
     }
   }
@@ -62,6 +67,10 @@ export default function useFlattenRecords<T>(
   expandedKeys: Set<Key>,
   getRowKey: GetRowKey<T>,
 ): FlattenData<T>[] {
+  const rowExpandable = useContext(TableContext, ctx =>
+    ctx?.expandableType === 'nest' && ctx.expandedKeys.size ? ctx.rowExpandable : undefined,
+  );
+
   const arr = React.useMemo<FlattenData<T>[]>(() => {
     if (expandedKeys?.size) {
       const list: FlattenData<T>[] = [];
@@ -71,7 +80,7 @@ export default function useFlattenRecords<T>(
         const record = data[i];
 
         // using array.push or spread operator may cause "Maximum call stack size exceeded" exception if array size is big enough.
-        fillRecords(list, record, 0, childrenColumnName, expandedKeys, getRowKey, i);
+        fillRecords(list, record, 0, childrenColumnName, expandedKeys, getRowKey, i, rowExpandable);
       }
 
       return list;
@@ -85,7 +94,7 @@ export default function useFlattenRecords<T>(
         rowKey: getRowKey(item, index),
       };
     });
-  }, [data, childrenColumnName, expandedKeys, getRowKey]);
+  }, [data, childrenColumnName, expandedKeys, getRowKey, rowExpandable]);
 
   return arr;
 }

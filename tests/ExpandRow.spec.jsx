@@ -163,6 +163,142 @@ describe('Table.Expand', () => {
     expect(container.firstChild).toMatchSnapshot();
   });
 
+  describe('tree rowExpandable', () => {
+    const data = [
+      { key: 'allowed', children: [{ key: 'allowed-child' }] },
+      {
+        key: 'blocked',
+        children: [{ key: 'blocked-child', children: [{ key: 'hidden' }] }],
+      },
+      { key: 'empty', children: [] },
+    ];
+    const rowExpandable = record => record.key !== 'blocked';
+
+    it('honors rowExpandable for tree data when the predicate changes', () => {
+      const expandedRowKeys = ['allowed', 'blocked', 'blocked-child', 'empty'];
+      const renderTable = predicate =>
+        createTable({ data, expandable: { expandedRowKeys, rowExpandable: predicate } });
+      const { container, rerender } = render(renderTable(rowExpandable));
+      const row = key => container.querySelector(`[data-row-key="${key}"]`);
+
+      expect(row('allowed-child')).toBeTruthy();
+      expect(row('blocked-child')).toBeFalsy();
+      expect(row('allowed').querySelector('.rc-table-row-expanded')).toBeTruthy();
+      expect(row('blocked').querySelector('.rc-table-row-spaced')).toBeTruthy();
+      expect(row('empty').querySelector('.rc-table-row-spaced')).toBeTruthy();
+
+      rerender(renderTable(record => record.key !== 'allowed'));
+      expect(row('allowed-child')).toBeFalsy();
+      expect(row('hidden')).toBeTruthy();
+    });
+
+    it('ignores icon and row clicks for blocked and empty rows', () => {
+      const onExpand = vi.fn();
+      const onExpandedRowsChange = vi.fn();
+      const { container } = render(
+        createTable({
+          data,
+          expandable: { rowExpandable, expandRowByClick: true, onExpand, onExpandedRowsChange },
+        }),
+      );
+
+      ['blocked', 'empty'].forEach(key => {
+        const row = container.querySelector(`[data-row-key="${key}"]`);
+        fireEvent.click(row.querySelector('.rc-table-row-expand-icon'));
+        fireEvent.click(row);
+      });
+      expect(onExpand).not.toHaveBeenCalled();
+      expect(onExpandedRowsChange).not.toHaveBeenCalled();
+
+      fireEvent.click(container.querySelector('[data-row-key="allowed"]'));
+      expect(onExpand).toHaveBeenCalledWith(true, data[0]);
+      expect(onExpandedRowsChange).toHaveBeenCalledWith(['allowed']);
+      expect(container.querySelector('[data-row-key="allowed-child"]')).toBeTruthy();
+    });
+
+    it('guards custom icons even if they always forward clicks', () => {
+      const onExpand = vi.fn();
+      const { container } = render(
+        createTable({
+          data,
+          components: {
+            ExpandIcon: ({ expanded, onClick }) => (
+              <button type="button" aria-expanded={expanded} onClick={onClick} />
+            ),
+          },
+          expandable: { expandedRowKeys: ['blocked', 'empty'], rowExpandable, onExpand },
+        }),
+      );
+
+      const icon = key => container.querySelector(`[data-row-key="${key}"] button`);
+      const blocked = icon('blocked');
+      const empty = icon('empty');
+      fireEvent.click(blocked);
+      fireEvent.click(empty);
+      expect(onExpand).not.toHaveBeenCalled();
+      expect(blocked).toHaveAttribute('aria-expanded', 'false');
+      expect(empty).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.click(icon('allowed'));
+      expect(onExpand).toHaveBeenCalledWith(true, data[0]);
+    });
+
+    it('honors rowExpandable when expanding all tree rows by default', () => {
+      const onExpandedRowsChange = vi.fn();
+      const { container } = render(
+        createTable({
+          data,
+          expandable: { defaultExpandAllRows: true, rowExpandable, onExpandedRowsChange },
+        }),
+      );
+
+      expect(container.querySelector('[data-row-key="allowed-child"]')).toBeTruthy();
+      expect(container.querySelector('[data-row-key="blocked-child"]')).toBeFalsy();
+      fireEvent.click(container.querySelector('.rc-table-row-expanded'));
+      expect(onExpandedRowsChange).toHaveBeenCalledWith([]);
+    });
+
+    it('updates showExpandAll for custom children and prunes blocked subtrees', () => {
+      const tree = [
+        {
+          key: 'root',
+          list: [
+            { key: 'blocked', list: [{ key: 'child', list: [{ key: 'hidden' }] }] },
+            { key: 'allowed', list: [{ key: 'visible' }] },
+            { key: 'empty', list: [] },
+          ],
+        },
+      ];
+      const onExpandedRowsChange = vi.fn();
+      const renderTable = predicate =>
+        createTable({
+          data: tree,
+          expandable: {
+            childrenColumnName: 'list',
+            showExpandAll: true,
+            rowExpandable: predicate,
+            onExpandedRowsChange,
+          },
+        });
+      const { container, rerender } = render(createTable({ data: tree }));
+      rerender(renderTable(rowExpandable));
+      const icon = container.querySelector('thead button');
+      expect(icon).toBeTruthy();
+
+      fireEvent.click(icon);
+      expect(onExpandedRowsChange).toHaveBeenLastCalledWith(['root', 'allowed']);
+      expect(container.querySelector('[data-row-key="visible"]')).toBeTruthy();
+      expect(container.querySelector('[data-row-key="child"]')).toBeFalsy();
+      expect(icon).toHaveAttribute('aria-expanded', 'true');
+
+      fireEvent.click(icon);
+      rerender(renderTable(record => record.key !== 'allowed'));
+      fireEvent.click(icon);
+      expect(onExpandedRowsChange).toHaveBeenLastCalledWith(['root', 'blocked', 'child']);
+      expect(container.querySelector('[data-row-key="hidden"]')).toBeTruthy();
+      expect(container.querySelector('[data-row-key="visible"]')).toBeFalsy();
+    });
+  });
+
   it('not use nest when children is invalidate', () => {
     const data = [
       { key: 2, name: 'Jack', age: 28, children: null },
