@@ -564,6 +564,17 @@ describe('Table.Expand', () => {
     ).toBeTruthy();
   });
 
+  it('detects nested rows when childrenColumnName changes with the same data', () => {
+    const data = [{ key: 0, name: 'Parent', nodes: [{ key: 1, name: 'Child' }] }];
+    const table = childrenColumnName => createTable({ data, expandable: { childrenColumnName } });
+    const { container, rerender, getByText } = render(table('children'));
+    expect(container.querySelector('.rc-table-row-expand-icon')).toBeNull();
+
+    rerender(table('nodes'));
+    fireEvent.click(container.querySelector('.rc-table-row-expand-icon'));
+    expect(getByText('Child')).toBeInTheDocument();
+  });
+
   it('controlled by expandedRowKeys', () => {
     const { container, rerender } = render(
       createTable({
