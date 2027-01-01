@@ -76,13 +76,10 @@ const StickyScrollBar: React.ForwardRefRenderFunction<unknown, StickyScrollBarPr
       Math.min(isRTL ? 0 : bodyWidth - scrollBarWidth, left),
     );
     // Calculate the scroll position and update
-    const shouldScroll = !isRTL || Math.abs(left) + Math.abs(scrollBarWidth) < bodyWidth;
-    if (shouldScroll) {
-      onScroll({
-        scrollLeft: (left / bodyWidth) * (bodyScrollWidth + 2),
-      });
-      refState.current.x = event.pageX;
-    }
+    onScroll({
+      scrollLeft: (left / bodyWidth) * (bodyScrollWidth + 2),
+    });
+    refState.current.x = event.pageX;
   };
 
   const checkScrollBarVisible = () => {
