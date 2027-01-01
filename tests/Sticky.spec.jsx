@@ -57,6 +57,104 @@ describe('Table.Sticky', () => {
     vi.useRealTimers();
   });
 
+  describe('Sticky scroll visibility', () => {
+    let domSpy;
+    let top;
+
+    beforeEach(() => {
+      vi.stubGlobal('innerHeight', 600);
+      vi.stubGlobal('pageYOffset', 0);
+      // The table ends 34px above the viewport bottom, behind a 72px footer.
+      top = 466;
+      domSpy = spyElementPrototypes(HTMLDivElement, {
+        scrollWidth: { get: () => 200 },
+        clientWidth: { get: () => 100 },
+        offsetHeight: { get: () => 100 },
+        getBoundingClientRect: () => ({ top, left: 0 }),
+      });
+    });
+
+    afterEach(() => {
+      domSpy.mockRestore();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    });
+
+    const StickyTable = ({ sticky = true }) => (
+      <Table columns={[{ dataIndex: 'name' }]} scroll={{ x: 200 }} sticky={sticky} />
+    );
+
+    it('shows the sticky scrollbar when a footer covers the native scrollbar', async () => {
+      const { container } = render(<StickyTable sticky={{ offsetScroll: 72 }} />);
+      await safeAct();
+      expect(container.querySelector('.rc-table-sticky-scroll')).toHaveStyle({ bottom: '72px' });
+    });
+
+    it('keeps the native scrollbar threshold with the default offset', async () => {
+      // The 15px native scrollbar starts exactly at the viewport bottom.
+      top = 515;
+      const { container } = render(<StickyTable />);
+      await safeAct();
+      expect(container.querySelector('.rc-table-sticky-scroll')).toBeNull();
+
+      top += 1;
+      fireEvent.resize(window);
+      await safeAct();
+      expect(container.querySelector('.rc-table-sticky-scroll')).not.toBeNull();
+    });
+
+    it('uses the new offset immediately and on parent scroll and window resize', async () => {
+      const { container, rerender } = render(<StickyTable />);
+      const scrollbar = () => container.querySelector('.rc-table-sticky-scroll');
+      await safeAct();
+      expect(scrollbar()).toBeNull();
+
+      rerender(<StickyTable sticky={{ offsetScroll: 72 }} />);
+      await safeAct();
+      expect(scrollbar()).not.toBeNull();
+
+      top = 600 - 72;
+      fireEvent.scroll(container);
+      await safeAct();
+      expect(scrollbar()).toBeNull();
+
+      top = 466;
+      fireEvent.resize(window);
+      await safeAct();
+      expect(scrollbar()).not.toBeNull();
+
+      rerender(<StickyTable sticky={{ offsetScroll: 0 }} />);
+      await safeAct();
+      expect(scrollbar()).toBeNull();
+    });
+
+    it('remeasures when the scroll container changes and cleans up on unmount', async () => {
+      const panel = document.createElement('section');
+      Object.defineProperty(panel, 'clientHeight', { value: 540 });
+      const { container, rerender, unmount } = render(<StickyTable />);
+      const scrollbar = () => container.querySelector('.rc-table-sticky-scroll');
+      await safeAct();
+      expect(scrollbar()).toBeNull();
+
+      rerender(<StickyTable sticky={{ getContainer: () => panel }} />);
+      await safeAct();
+      expect(scrollbar()).not.toBeNull();
+
+      top = 455;
+      fireEvent.scroll(panel);
+      await safeAct();
+      expect(scrollbar()).toBeNull();
+
+      unmount();
+      const timers = vi.getTimerCount();
+      fireEvent.scroll(panel);
+      fireEvent.scroll(container);
+      fireEvent.scroll(window);
+      fireEvent.resize(window);
+      expect(vi.getTimerCount()).toBe(timers);
+    });
+  });
+
   it('Sticky scroll basic', async () => {
     window.pageYOffset = 900;
     document.documentElement.scrollTop = 200;
